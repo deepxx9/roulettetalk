@@ -215,13 +215,13 @@ function Review() {
 const STEPS: { id: string; label: string }[] = [
   { id: 'ticket', label: 'Deal' }, { id: 'prep', label: 'Prep' }, { id: 'speaking', label: 'Talk' }, { id: 'review', label: 'Payout' },
 ];
-function StepDots({ step }: { step: string }) {
+function StepDots({ step, noPrep }: { step: string; noPrep: boolean }) {
   const map: Record<string, number> = { ticket: 0, prep: 1, showtime: 2, speaking: 2, transcribing: 3, review: 3, error: 0 };
   const at = map[step] ?? 0;
   return (
     <ol className="step-dots" aria-label="Round progress">
       {STEPS.map((st, i) => (
-        <li key={st.id} className={i === at ? 'is-now' : i < at ? 'is-done' : ''} aria-current={i === at ? 'step' : undefined}>{st.label}</li>
+        <li key={st.id} className={st.id === 'prep' && noPrep ? 'is-skip' : i === at ? 'is-now' : i < at ? 'is-done' : ''} aria-current={i === at ? 'step' : undefined}>{st.label}</li>
       ))}
     </ol>
   );
@@ -251,7 +251,7 @@ export default function Ticket() {
     <aside className={`ticket step-${step} ${step === 'review' && (useSession.getState().result?.base ?? 0) >= 60 ? 'is-bigwin' : ''}`} aria-live="polite" aria-label="Your challenge">
       <div className="ticket-edge" aria-hidden />
       <div className="ticket-body">
-        <StepDots step={step} />
+        <StepDots step={step} noPrep={!result.prep || enc > 0} />
         <header className="ticket-head">
           <span className={`tier tier-${result.difficulty}`}>{LABELS.difficulty[result.difficulty]}</span>
           <span className="ticket-terms">

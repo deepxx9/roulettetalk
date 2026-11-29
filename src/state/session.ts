@@ -129,6 +129,7 @@ function showtime() {
   clear();
   if (!useSettings.getState().showtime) { startSpeaking(); return; }
   set({ step: 'showtime', countdown: 3 });
+  useGame.getState().setPhase('prep'); // blocks the lever while counting down
   sfx('countBeep');
   timer = window.setInterval(() => {
     const c = useSession.getState().countdown - 1;

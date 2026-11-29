@@ -382,3 +382,4 @@
 @keyframes win-glow { to { box-shadow: 9px 9px 0 var(--ink), 0 0 0 6px var(--chip-red), 0 0 50px 18px rgba(255, 79, 109, 0.5); } }
 [data-reduced='true'] .ticket.is-bigwin { animation: none; }
 @media (prefers-reduced-motion: reduce) { .ticket.is-bigwin { animation: none; } }
+.step-dots li.is-skip { text-decoration: line-through; opacity: 0.6; }
