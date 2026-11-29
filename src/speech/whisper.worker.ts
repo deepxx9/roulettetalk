@@ -6,8 +6,23 @@
  */
 import { pipeline, env, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
 
+// Serve the ONNX runtime from our own origin instead of the library's default CDN (jsDelivr):
+// no third-party code at runtime, and it works offline once cached.
+import asyncifyMjs from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url';
+import asyncifyWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
+import plainMjs from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url';
+import plainWasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
+
 env.allowLocalModels = false;
 env.useBrowserCache = true;
+{
+  // older Safari without WebGPU can't run the asyncify build (mirrors Transformers.js's own rule)
+  const ua = navigator.userAgent;
+  const m = /Version\/(\d+).*Safari/.exec(ua);
+  const oldSafari = !!m && !/Chrome|Chromium|Edg/.test(ua) && Number(m[1]) < 26 && !('gpu' in navigator);
+  const onnx = env.backends.onnx as { wasm?: { wasmPaths?: unknown } };
+  if (onnx.wasm) onnx.wasm.wasmPaths = oldSafari ? { mjs: plainMjs, wasm: plainWasm } : { mjs: asyncifyMjs, wasm: asyncifyWasm };
+}
 
 type Msg =
   | { type: 'load'; model: string; device: 'webgpu' | 'wasm' }

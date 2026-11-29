@@ -15,7 +15,7 @@ export const LEVEL_MULTIPLIER: Record<Level, number> = { learner: 1, conversant:
 export const PACE: Record<Lang, [number, number]> = { en: [130, 160], zh: [100, 150], pa: [110, 150] };
 
 export const FILLERS: Record<Lang, string[]> = {
-  en: ['um', 'umm', 'uh', 'uhh', 'er', 'erm', 'ah', 'like', 'you know', 'basically', 'actually', 'literally', 'i mean', 'kind of', 'sort of', 'so yeah', 'right'],
+  en: ['um', 'umm', 'uh', 'uhh', 'er', 'erm', 'ah', 'like', 'you know', 'basically', 'actually', 'literally', 'i mean', 'kind of', 'sort of', 'so yeah'],
   zh: ['嗯', '呃', '额', '那个', '这个', '就是', '然后', '对吧', '啊', '吧'],
   pa: ['ਮਤਲਬ', 'ਵੈਸੇ', 'ਅੱਛਾ', 'ਬੱਸ', 'ਹੈਂ', 'ਅੰ', 'ਹੂੰ', 'um', 'uh', 'like', 'you know', 'matlab', 'achha'],
 };

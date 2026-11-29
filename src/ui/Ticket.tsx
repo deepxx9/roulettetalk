@@ -186,7 +186,7 @@ export default function Ticket() {
         {result.twist !== 'straight' && <p className={`twist twist-${result.twist}`}>{LABELS.twist[result.twist]}</p>}
 
         {step !== 'review' && prompt && <PromptText />}
-        {(step === 'ticket' || step === 'prep') && <PowerWords />}
+        {(step === 'ticket' || step === 'prep' || step === 'speaking') && <PowerWords />}
 
         {step === 'ticket' && (
           <div className="ticket-actions">
