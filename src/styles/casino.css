@@ -383,3 +383,6 @@
 [data-reduced='true'] .ticket.is-bigwin { animation: none; }
 @media (prefers-reduced-motion: reduce) { .ticket.is-bigwin { animation: none; } }
 .step-dots li.is-skip { text-decoration: line-through; opacity: 0.6; }
+@media (max-width: 860px) {
+  .has-ticket .hud { background: var(--grape-deep); padding-bottom: 8px; border-bottom: 3.5px solid var(--ink); box-shadow: 0 4px 0 rgba(15, 4, 34, 0.35); }
+}
