@@ -4,6 +4,7 @@ import '@fontsource/bagel-fat-one/400.css';
 import '@fontsource-variable/nunito';
 import '@fontsource/noto-sans-gurmukhi/500.css';
 import './styles/base.css';
+import './styles/ui.css';
 
 const App = lazy(() => import('./App'));
 const SymbolSheet = lazy(() => import('./dev/SymbolSheet'));

@@ -46,4 +46,3 @@ body {
   border-radius: 999px; background: var(--amber); color: var(--ink); font: 700 16px var(--font-body);
   outline: 3px solid var(--paper);
 }
-.hud-balance { position: absolute; left: 16px; top: 16px; font: 28px var(--font-display); color: var(--ink); }

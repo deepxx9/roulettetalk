@@ -1,8 +1,16 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { useSettings } from './state/settings';
+import { useSettings, useReducedMotion } from './state/settings';
 import { getTheme } from './themes';
 import { leverInput } from './machine/leverInput';
 import { useGame } from './state/game';
+import Hud from './ui/Hud';
+import Ticket from './ui/Ticket';
+import Settings from './ui/Settings';
+import Friends from './ui/Friends';
+import JackpotOverlay from './ui/JackpotOverlay';
+import { controller } from './machine/controller';
+import { dealTicket } from './state/session';
+import { startAudio } from './audio/howlerEngine';
 
 const Scene = lazy(() => import('./machine/Scene'));
 
@@ -32,7 +40,25 @@ export default function App() {
   const theme = getTheme(themeId);
   const fonts = useFontsReady(['"Bagel Fat One"', '"Nunito Variable"']);
   const compact = useCompact();
-  const balance = useGame((s) => s.balance);
+  const phase = useGame((s) => s.phase);
+  const reduced = useReducedMotion();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [friendsOpen, setFriendsOpen] = useState(false);
+
+  useEffect(() => { const off = controller.onResult((r) => { dealTicket(r); }); return () => { off(); }; }, []);
+
+  // browsers only allow audio after a gesture: load the theme's sound pack on the first one
+  useEffect(() => {
+    let started = false;
+    const go = () => {
+      if (started) return;
+      started = true;
+      startAudio(theme).catch((e) => console.warn('audio', e));
+    };
+    window.addEventListener('pointerdown', go, { once: true });
+    window.addEventListener('keydown', go, { once: true });
+    return () => { window.removeEventListener('pointerdown', go); window.removeEventListener('keydown', go); };
+  }, [theme]);
 
   useEffect(() => {
     const typing = (e: KeyboardEvent) => {
@@ -58,12 +84,17 @@ export default function App() {
   }, []);
 
   return (
-    <div className="stage" data-theme={theme.id}>
+    <div className={`stage phase-${phase}`} data-theme={theme.id} data-reduced={reduced}>
       <div className="backdrop" aria-hidden />
       <div className="scene">{fonts && <Suspense fallback={null}><Scene theme={theme} compact={compact} /></Suspense>}</div>
       <div className="grain" aria-hidden />
       <button className="sr-pull" onClick={() => leverInput.autoPull()}>Pull the lever</button>
-      <div className="hud-balance" aria-live="polite">{balance}</div>
+      <Hud onSettings={() => setSettingsOpen(true)} onFriends={() => setFriendsOpen(true)} />
+      <p className="pull-hint" aria-hidden>{compact ? 'Drag the lever down' : 'Drag the lever, or hold Space'}</p>
+      <Ticket />
+      <JackpotOverlay theme={theme} />
+      <Settings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <Friends open={friendsOpen} onClose={() => setFriendsOpen(false)} />
     </div>
   );
 }

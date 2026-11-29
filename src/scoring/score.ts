@@ -2,6 +2,7 @@ import type { Lang, Level } from '../state/settings';
 import type { Difficulty, Twist } from '../game/reels';
 import { TIER_MULTIPLIER } from '../game/reels';
 import type { PowerWord } from '../content/types';
+import { hasIndic, skeleton } from './indic';
 
 /* ------------------------------------------------------------------ *
  * S = 100 (0.25F + 0.20L + 0.25C + 0.15V + 0.15P) · m_tier · m_level
@@ -116,6 +117,17 @@ export function findPhrase(phrase: string, text: string, tokens: string[]): bool
   if (/[一-鿿]/.test(p)) return flat.includes(p.replace(/\s/g, ''));
   const words = p.split(' ');
   const toks = tokens.map(normalize);
+  // Punjabi: Whisper may romanise or write Devanagari, so compare consonant skeletons across scripts.
+  if (hasIndic(p) || tokens.some(hasIndic)) {
+    const ps = words.map(skeleton).join('');
+    const n2 = words.length;
+    for (let i = 0; i + n2 <= toks.length; i++) {
+      const ws = toks.slice(i, i + n2).map(skeleton).join('');
+      if (!ws || !ps) continue;
+      if (ws === ps) return true;
+      if (ps.length >= 3 && similarity(ws, ps) >= 0.75) return true;
+    }
+  }
   const n = words.length;
   for (let i = 0; i + n <= toks.length; i++) {
     const window = toks.slice(i, i + n).join(' ');

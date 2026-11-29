@@ -92,3 +92,19 @@ describe('mattr', () => {
     expect(mattr(Array(40).fill('x'))).toBeLessThan(0.1);
   });
 });
+
+import { devanagariToGurmukhi, skeleton } from './indic';
+describe('cross-script Punjabi', () => {
+  it('maps Devanagari to Gurmukhi', () => {
+    expect(devanagariToGurmukhi('सरकार')).toBe('ਸਰਕਾਰ');
+  });
+  it('gives the same skeleton across scripts and spellings', () => {
+    expect(skeleton('ਕਮਜ਼ੋਰ')).toBe(skeleton('kamzor'));
+    expect(skeleton('कमजोर')).toBe(skeleton('ਕਮਜ਼ੋਰ'));
+    expect(skeleton('ਵਾਤਾਵਰਣ')).toBe(skeleton('vatavaran'));
+  });
+  it('finds a Gurmukhi keyword in a romanised transcript', () => {
+    const t = 'kanzar vetiv durara vathavaran bill vich bdila';
+    expect(findPhrase('ਵਾਤਾਵਰਣ', t, tokenize(t, 'pa'))).toBe(true);
+  });
+});
