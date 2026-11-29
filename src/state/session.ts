@@ -6,7 +6,7 @@ import { useGame } from './game';
 import { getLexicon, pickPrompt, powerWordsFor, promptLang } from '../content';
 import { cryptoRandom } from '../game/rng';
 import { Recorder } from '../speech/recorder';
-import { pickModel, whisper } from '../speech/whisper';
+import { pickModel, whisper, type ModelStatus } from '../speech/whisper';
 import { score, type ScoreResult } from '../scoring/score';
 import { sfx } from '../audio/sfx';
 import type { SpinResult } from '../game/reels';
@@ -20,19 +20,17 @@ interface SessionStore {
   shownLang: Lang;
   powerWords: PowerWord[];
   countdown: number; // seconds left in prep or speaking
-  modelProgress: number; // 0..1 download
-  modelReady: boolean;
+  model: ModelStatus;
   transcript: string;
   result: ScoreResult | null;
-  chipsWon: number;
   error: string;
   recent: string[];
   daily: boolean;
 }
 
 export const useSession = create<SessionStore>()(() => ({
-  step: null, prompt: null, shownLang: 'en', powerWords: [], countdown: 0, modelProgress: 0, modelReady: false,
-  transcript: '', result: null, chipsWon: 0, error: '', recent: [], daily: false,
+  step: null, prompt: null, shownLang: 'en', powerWords: [], countdown: 0, model: whisper.status,
+  transcript: '', result: null, error: '', recent: [], daily: false,
 }));
 
 const rnd = cryptoRandom();
@@ -50,23 +48,23 @@ export async function dealTicket(r: SpinResult) {
   const powerWords = await powerWordsFor(prompt, s.targetLang, s.level);
   set((st) => ({
     step: 'ticket', prompt, powerWords, shownLang: promptLang(s.nativeLang, s.targetLang, s.level),
-    result: null, transcript: '', chipsWon: 0, error: '', recent: [...st.recent.slice(-40), prompt.id],
+    result: null, transcript: '', error: '', recent: [...st.recent.slice(-40), prompt.id],
   }));
   sfx('ticketPrint');
-  preloadModel();
+  preloadModel().catch(() => undefined);
 }
 
-/** Start fetching Whisper as soon as a ticket is dealt, so it's ready by the time you finish speaking. */
-export async function preloadModel() {
+/** Fetch Whisper early (from app start), so it's ready by the time you finish speaking. */
+let loading: Promise<void> | null = null;
+export function preloadModel(): Promise<void> {
+  whisper.onStatus = (m) => set({ model: m });
+  if (whisper.isReady()) return Promise.resolve();
+  if (loading) return loading;
   const s = useSettings.getState();
-  try {
-    const pick = await pickModel(s.whisperModel, s.targetLang);
-    whisper.onProgress = (l, t) => t && set({ modelProgress: l / t });
-    await whisper.load(pick);
-    set({ modelReady: true, modelProgress: 1 });
-  } catch (e) {
-    console.warn('Whisper failed to load', e);
-  }
+  loading = pickModel(s.whisperModel, s.targetLang)
+    .then((pick) => whisper.load(pick))
+    .finally(() => { loading = null; });
+  return loading;
 }
 
 function clear() {
@@ -138,7 +136,7 @@ export async function finishSpeaking() {
   // Learners may mix languages; transcribe in the language they're most likely speaking.
   const lang: Lang = s.level === 'learner' ? s.nativeLang : s.targetLang;
   try {
-    if (!st.modelReady) await preloadModel();
+    if (!whisper.isReady()) await preloadModel();
     const t = await whisper.transcribe(rec.audio, lang);
     const lex = await getLexicon();
     const topicWords = (lex[st.prompt!.topic]?.[lang] ?? []).map((w) => w.script);
@@ -148,10 +146,8 @@ export async function finishSpeaking() {
       keywords: st.prompt!.keywords[lang], topicWords, powerWords: st.powerWords,
       pace: lang === 'en' ? [s.paceMin, s.paceMax] : undefined,
     });
-    const chips = Math.round((s.stake * res.total) / 100);
-    useGame.getState().addChips(chips);
-    useGame.getState().setLastWin(chips);
-    set({ step: 'review', transcript: t.text, result: res, chipsWon: chips });
+    set({ step: 'review', transcript: t.text, result: res });
+    useGame.getState().addPoints(res.total);
     if (onlineEnabled) {
       // best effort: the server recomputes the score and rejects impossible stats
       import('../net/supabase').then(async (net) => {
@@ -160,9 +156,9 @@ export async function finishSpeaking() {
     }
     useGame.getState().setPhase('review');
     sfx('scoreReveal');
-    if (chips > 0) sfx('coinSpill', { volume: Math.min(1, 0.4 + chips / 200) });
+    if (res.total > 0) sfx('coinSpill', { volume: Math.min(1, 0.4 + res.total / 400) });
   } catch (e) {
-    set({ step: 'error', error: `Couldn't transcribe: ${(e as Error).message}. Check your connection for the first model download, then try again.` });
+    set({ step: 'error', error: `Couldn't listen back: ${(e as Error).message}. Check your connection (the first download is about ${whisperSize()}), then try again.` });
   }
 }
 
@@ -177,4 +173,14 @@ export function cancelRound() {
 export function closeReview() {
   set({ step: null });
   useGame.getState().setPhase('idle');
+}
+
+function whisperSize() {
+  const t = whisper.status.total;
+  return t ? `${Math.round(t / 1e6)} MB` : '45–85 MB';
+}
+
+/** Retry after an error: re-transcribe isn't possible (audio was handed off), so re-run the round. */
+export function retryModel() {
+  preloadModel().catch(() => undefined);
 }

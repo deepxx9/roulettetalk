@@ -1,9 +1,11 @@
 # RouletteTalk
 
-Pull the lever on a chrome slot machine, and four reels deal you a speaking challenge: how hard,
+Pull the lever on a cartoon slot machine, and four reels deal you a speaking challenge: how hard,
 how long, how much prep, and what twist. Talk, and the app listens on your device, scores you
-and tells you exactly what to fix. Practise English, Mandarin or Punjabi. Play chips only:
-no money, no purchases.
+and tells you exactly what to fix. Practise English, Mandarin or Punjabi. No money, no chips,
+no purchases: just points.
+
+**Play it:** https://deepxx9.github.io/roulettetalk/
 
 The agreed spec is in [GOAL.md](GOAL.md).
 
@@ -32,16 +34,16 @@ from `.env.example`. Apply `supabase/migrations/0001_init.sql` to your Supabase 
 
 ## How it fits together
 
-- `src/machine/`: the React Three Fiber machine. `controller.ts` choreographs a pull
-  (squash, wobble, reel stops with overshoot, last-reel tease and near miss). GSAP writes to a
-  shared `rig` object and the render loop reads it, so animation never re-renders React.
-  Reels are fixed cylinders with a scrolling strip shader that smears along the direction of
-  travel for motion blur.
+- `src/machine2d/`: the flat 2D cartoon machine. Reels are canvases that scroll a painted strip
+  and stack offset copies for motion blur; `fx.ts` adds RGB-split glitches, impact sparks and
+  confetti. `src/machine/controller.ts` choreographs a pull (squash, wobble, reel stops with
+  overshoot, last-reel tease and near miss). GSAP writes to a shared `rig` object and the
+  render loop reads it, so animation never re-renders React.
 - `src/themes/`: a theme is a whole asset pack: machine proportions and materials, reel symbol
   painters, chips, cards, backdrop, particles, lettering and a lazily loaded sound map. To add
   one, copy `chrome-classic/`, change it, and register it in `src/themes/index.ts`.
-- `src/fx/`: the jackpot cut, a PixiJS scene with pre-rendered chip tumble frames. Depth of
-  field is faked with pre-softened textures for far and near bits, so it stays fast on phones.
+- `src/fx/`: the jackpot cut, a PixiJS scene where reel symbols, cards and confetti tumble past.
+  Depth of field is faked with pre-softened textures, so it stays fast on phones.
 - `src/speech/`: Whisper in a Web Worker via Transformers.js. The model is picked by device
   (tiny, base or small), downloaded once and cached. Audio never leaves the device.
 - `src/scoring/`: `S = 100 (0.25F + 0.20L + 0.25C + 0.15V + 0.15P) · m_tier · m_level`, plus
@@ -53,7 +55,7 @@ from `.env.example`. Apply `supabase/migrations/0001_init.sql` to your Supabase 
 
 Settings has a reduced-motion switch (follow device, on, off) and a motion-intensity slider.
 With reduced motion on, the machine doesn't squash or wobble, reels land without bounce or
-blur, the camera stays still, and the jackpot shows a still arrangement instead of a storm.
+blur, glitches and particles are off, and the jackpot shows a still arrangement instead of a storm.
 
 ## Before launch
 

@@ -52,8 +52,6 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id: string) {
-          if (id.includes('node_modules/three')) return 'three';
-          if (id.includes('@react-three')) return 'r3f';
           if (id.includes('pixi.js') || id.includes('@pixi')) return 'pixi';
         },
       },

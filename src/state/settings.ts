@@ -26,7 +26,6 @@ export interface Settings {
   haptics: boolean;
   micDeviceId: string;
   whisperModel: ModelPref;
-  stake: number;
   paceMin: number;
   paceMax: number;
   autoStartSpeaking: boolean;
@@ -45,14 +44,13 @@ export const DEFAULT_SETTINGS: Settings = {
   level: 'learner',
   sfxVolume: 0.8,
   musicVolume: 0.5,
-  ambienceVolume: 0.35,
+  ambienceVolume: 0.25,
   muted: false,
   motionIntensity: 1,
   reducedMotion: 'system',
   haptics: true,
   micDeviceId: '',
   whisperModel: 'auto',
-  stake: 10,
   paceMin: 130,
   paceMax: 160,
   autoStartSpeaking: true,

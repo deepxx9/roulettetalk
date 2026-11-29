@@ -3,7 +3,6 @@ import type { ThemePack } from '../themes/types';
 import { useGame } from '../state/game';
 import { useReducedMotion, useSettings } from '../state/settings';
 import { isMegaJackpot, TIER_MULTIPLIER } from '../game/reels';
-import { paintChipFace } from '../fx/chipArt';
 
 const JackpotScene = lazy(() => import('../fx/JackpotScene'));
 
@@ -11,7 +10,15 @@ function StillLife({ theme }: { theme: ThemePack }) {
   // Reduced motion: a composed, static arrangement instead of a tumbling storm.
   const [urls, setUrls] = useState<string[]>([]);
   useEffect(() => {
-    setUrls(theme.chips.slice(0, 2).map((c) => paintChipFace(c, 200).toDataURL()));
+    const draw = (reel: 0 | 3, v: string) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 200;
+      const ctx = c.getContext('2d')!;
+      ctx.scale(2, 2);
+      theme.symbols[reel](ctx, v);
+      return c.toDataURL();
+    };
+    setUrls([draw(0, 'philosophical'), draw(3, 'double')]);
   }, [theme]);
   const spots = [
     [12, 20, 120, -10, 0], [78, 14, 90, 20, 1], [20, 70, 150, 8, 1], [82, 66, 130, -18, 0], [55, 82, 70, 30, 0],

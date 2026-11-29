@@ -24,12 +24,6 @@
 .hud-knob:active { transform: rotate(90deg) scale(0.94); }
 .hud-knob:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 
-.pull-hint {
-  position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%);
-  margin: 0; font: 600 15px var(--font-body); color: rgba(35,26,20,0.62); pointer-events: none;
-  transition: opacity 0.3s;
-}
-.stage:not(.phase-idle) .pull-hint, .stage:has(.ticket) .pull-hint { opacity: 0; }
 
 /* ---------- ticket: a strip of thermal paper fed out of the machine ---------- */
 .ticket {
@@ -265,3 +259,85 @@ select { min-height: 44px; border-radius: 12px; border: 0; padding: 0 12px; font
 @media (max-width: 420px) { .hud-pill { padding: 0 12px; font-size: 16px; } }
 /* keep the main action reachable without scrolling the ticket */
 .ticket-actions { position: sticky; bottom: -22px; margin-inline: -22px; padding: 14px 22px 22px; background: linear-gradient(180deg, rgba(239,229,207,0), var(--paper-lo) 28%); }
+
+/* ================= cartoon redesign overrides ================= */
+.hud { position: fixed; z-index: 8; align-items: center; }
+.hud-left { min-height: 44px; display: flex; align-items: center; }
+.hud-badge {
+  font: 800 14px var(--font-body); color: var(--ink); background: var(--paper); border: 3px solid var(--ink);
+  border-radius: 999px; padding: 6px 12px; box-shadow: 3px 3px 0 var(--ink);
+}
+.hud-pill, .hud-knob { border: 3.5px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+.hud-pill { background: var(--amber); color: var(--ink); }
+.hud-knob { background: var(--paper); color: var(--grape); }
+.hud-pill:active, .hud-knob:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+
+.ticket {
+  position: relative; inset: auto; width: min(400px, 100%); max-height: none; top: auto; right: auto; bottom: auto; left: auto;
+  filter: none; rotate: -1deg; transform-origin: 50% 0;
+  border: 4px solid var(--ink); border-radius: 22px; box-shadow: 9px 9px 0 var(--ink); overflow: hidden;
+  animation: feed 0.6s var(--spring) both;
+}
+.ticket-edge { display: none; }
+.ticket-body { background: var(--paper); overflow: visible; padding: 18px 22px 22px; }
+.ticket-actions { position: static; margin: 20px 0 0; padding: 0; background: none; }
+.tier { border: 3px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+.tier-medium { background: var(--amber-deep); color: var(--ink); }
+.tier-easy { background: var(--chip-teal); color: var(--ink); }
+.tier-hard { background: var(--ink); color: var(--paper); }
+.tier-philosophical { background: #b388ff; color: var(--ink); }
+.power-word { border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+.power-word:active { box-shadow: 0 0 0 var(--ink); }
+.btn-go { border: 4px solid var(--ink); background: var(--chip-red); box-shadow: 5px 5px 0 var(--ink); }
+.btn-go:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--ink); }
+.ring-fill { stroke: var(--chip-red); }
+.step-prep .ring-fill { stroke: var(--chip-teal); }
+.review-score { color: var(--grape); }
+.bar-fill { background: var(--grape-light); }
+.bar-track { border: 2px solid var(--ink); height: 14px; }
+.tips li::marker { color: var(--grape-light); }
+.link { border: 0; background: none; padding: 0; font: inherit; color: var(--grape-light); text-decoration: underline; cursor: pointer; }
+.dl-bar { display: block; width: 100%; height: 14px; border-radius: 7px; border: 2.5px solid var(--ink); overflow: hidden; background: #f1e3c3; }
+.dl-bar span { display: block; height: 100%; background: var(--chip-teal); transform-origin: left; transform: scaleX(var(--v)); transition: transform 0.3s; }
+.listening { justify-items: stretch; }
+.listening-dots i { background: var(--grape-light); }
+
+.settings { background: var(--grape-deep); box-shadow: -14px 0 0 rgba(0,0,0,0.25), inset 5px 0 0 var(--amber); }
+.seg button.is-on { box-shadow: 0 3px 0 var(--ink); border: 2px solid var(--ink); }
+
+/* jackpot: grape void instead of black, cartoon title */
+.jackpot { background: var(--grape-deep); }
+.jackpot-word { color: var(--amber); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 0 7px 0 var(--ink); }
+.jackpot-mult { color: #fff; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; text-shadow: 0 8px 0 var(--chip-red); }
+.jackpot-title { background: none; }
+.jackpot-word, .jackpot-mult { position: relative; }
+
+@media (max-width: 860px) {
+  .ticket { rotate: 0deg; width: min(520px, 100%); }
+}
+.power-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.power-word { width: 100%; height: 100%; padding: 8px 10px 7px; }
+.pw-script { font-size: 18px; }
+.prompt-text { font-size: clamp(22px, 2vw, 26px); }
+@media (min-width: 861px) {
+  .ticket { max-height: calc(100dvh - 116px); display: flex; flex-direction: column; }
+  .ticket-body { overflow-y: auto; overscroll-behavior: contain; flex: 1; padding-bottom: 0; }
+  .ticket-actions { position: sticky; bottom: 0; margin: 16px -22px 0; padding: 14px 22px 20px; background: var(--paper); border-top: 3px dashed rgba(27, 11, 51, 0.25); }
+}
+/* glitch tear into the jackpot */
+.jackpot::before {
+  content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 240, 255, 0.35) 0 3px, transparent 3px 9px, rgba(255, 43, 214, 0.3) 9px 11px, transparent 11px 17px);
+  animation: tear-in 0.5s steps(5) both;
+}
+@keyframes tear-in {
+  0% { opacity: 1; transform: translateX(-30px) skewX(-8deg); clip-path: inset(10% 0 60% 0); }
+  40% { transform: translateX(24px); clip-path: inset(50% 0 20% 0); }
+  80% { opacity: 1; transform: translateX(-10px); clip-path: inset(0); }
+  100% { opacity: 0; }
+}
+.is-still.jackpot::before { display: none; }
+.jackpot-word::before, .jackpot-word::after { content: 'Philosophical'; position: absolute; inset: 0; -webkit-text-stroke: 0; text-shadow: none; opacity: 0.7; mix-blend-mode: screen; animation: g-slice 0.2s steps(2) 6 both; }
+.jackpot-word::before { color: #00f0ff; translate: -6px 0; }
+.jackpot-word::after { color: #ff2bd6; translate: 6px 0; animation-direction: reverse; }
+.is-still .jackpot-word::before, .is-still .jackpot-word::after { display: none; }

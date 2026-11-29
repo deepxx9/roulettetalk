@@ -32,6 +32,8 @@ async function load(model: string, device: 'webgpu' | 'wasm') {
     device,
     dtype: device === 'webgpu' ? { encoder_model: 'fp32', decoder_model_merged: 'q4' } : 'q8',
     progress_callback: (p: { status: string; file?: string; loaded?: number; total?: number }) => {
+      if (p.status === 'progress_total' && p.total) { postMessage({ type: 'progress', loaded: p.loaded ?? 0, total: p.total }); return; }
+      if ((p.status === 'initiate' || p.status === 'download') && p.file) postMessage({ type: 'progress', loaded: 0, total: 0 });
       if (p.status === 'progress' && p.file) {
         files.set(p.file, { loaded: p.loaded ?? 0, total: p.total ?? 0 });
         let l = 0, t = 0;

@@ -1,14 +1,15 @@
 :root {
-  --studio-top: #a39589;
-  --studio-bottom: #6f645c;
-  --ink: #231a14;
-  --paper: #f3e9d8;
-  --enamel: #16120f;
-  --amber: #ffb47a;
-  --amber-deep: #e07a3a;
-  --chip-red: #c81f2c;
-  --chip-teal: #11807f;
-  --felt: #0f4f4c;
+  --ink: #1b0b33;
+  --grape: #3a1670;
+  --grape-deep: #24094d;
+  --grape-light: #5a2aa8;
+  --paper: #fff4dc;
+  --enamel: #1b0b33;
+  --amber: #ffd23f;
+  --amber-deep: #f2a91a;
+  --chip-red: #ff4f6d;
+  --chip-teal: #23c9b6;
+  --felt: #2a0f57;
   --font-display: "Bagel Fat One", "Nunito Variable", system-ui, sans-serif;
   --font-body: "Nunito Variable", system-ui, sans-serif;
   --font-gurmukhi: "Noto Sans Gurmukhi", "Nunito Variable", sans-serif;
@@ -16,33 +17,35 @@
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 * { box-sizing: border-box; }
-html, body, #root { margin: 0; height: 100%; }
+html, body, #root { margin: 0; min-height: 100%; }
 body {
-  background: var(--studio-bottom);
-  color: var(--paper);
-  font-family: var(--font-body);
-  -webkit-font-smoothing: antialiased;
+  color: var(--paper); font-family: var(--font-body); -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
-  touch-action: manipulation;
+  /* flat grape with a halftone dot texture */
+  background-color: var(--grape);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1.6px, transparent 1.8px);
+  background-size: 18px 18px;
 }
-.stage { position: fixed; inset: 0; overflow: hidden; }
-/* Studio sweep: a lit seamless paper backdrop, brighter where the key light hits */
-.backdrop {
-  position: absolute; inset: 0;
-  background:
-    radial-gradient(120% 70% at 58% 32%, #b9ab9e 0%, rgba(185,171,158,0) 60%),
-    linear-gradient(180deg, var(--studio-top) 0%, #978a7f 52%, #84786f 68%, var(--studio-bottom) 100%);
+.stage { position: relative; min-height: 100dvh; overflow: clip; }
+html, body { overflow-x: clip; }
+.layout {
+  min-height: 100dvh; display: flex; align-items: center; justify-content: center; gap: clamp(28px, 5vw, 72px);
+  padding: 84px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left));
 }
-.scene { position: absolute; inset: 0; }
-.grain {
-  position: absolute; inset: 0; pointer-events: none; opacity: 0.09; mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-}
-.sr-pull {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
-}
+.machine-col { display: grid; justify-items: center; gap: 28px; }
+.pull-hint { margin: 0; font: 800 15px var(--font-body); color: rgba(255, 244, 220, 0.7); transition: opacity 0.3s; }
+.pull-hint kbd { font: 800 13px var(--font-body); padding: 2px 8px; border-radius: 6px; border: 2px solid currentColor; }
+.hint-touch { display: none; }
+@media (hover: none) { .hint-touch { display: inline; } .hint-desktop { display: none; } }
+.stage:not(.phase-idle) .pull-hint, .has-ticket .pull-hint { opacity: 0; }
+.sr-pull { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .sr-pull:focus-visible {
-  width: auto; height: auto; clip: auto; right: 16px; bottom: 16px; padding: 12px 18px;
-  border-radius: 999px; background: var(--amber); color: var(--ink); font: 700 16px var(--font-body);
-  outline: 3px solid var(--paper);
+  position: static; width: auto; height: auto; clip: auto; padding: 12px 18px; border-radius: 999px; border: 3px solid var(--ink);
+  background: var(--amber); color: var(--ink); font: 800 16px var(--font-body);
+}
+@media (max-width: 860px) {
+  .layout { flex-direction: column; justify-content: center; padding-top: 76px; }
+  .has-ticket .layout { justify-content: flex-start; }
+  /* leave room on the right for the lever */
+  .machine-col { padding-right: 9vw; }
 }

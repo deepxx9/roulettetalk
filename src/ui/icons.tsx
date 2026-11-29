@@ -47,3 +47,14 @@ export function CloseMark({ size = 18 }: { size?: number }) {
     </svg>
   );
 }
+
+export function AvatarMark({ size = 28, color = '#ff4f6d' }: { size?: number; color?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden>
+      <path d="M20 3c9 0 16 6 16 15 0 10-7 19-16 19S4 28 4 18C4 9 11 3 20 3z" fill={color} stroke="#1b0b33" strokeWidth="3.5" />
+      <circle cx="14.5" cy="18" r="2.6" fill="#1b0b33" />
+      <circle cx="25.5" cy="18" r="2.6" fill="#1b0b33" />
+      <path d="M14 25c3.5 3 8.5 3 12 0" fill="none" stroke="#1b0b33" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+}

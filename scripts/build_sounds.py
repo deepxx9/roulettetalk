@@ -96,10 +96,10 @@ RECIPES = {
 }
 
 LOOPS = {
-    # Murmuring casino floor: a CC0 crowd recording pushed far back with chips clicking at nearby tables.
+    # Quiet room tone (no voices): a soft warm noise bed with chips clicking now and then.
     'ambience-room': dict(
-        base='crowd/crowd.ogg', length=24.0,
-        base_fx='lowpass=f=650,highpass=f=90,volume=-6dB,' + HALL,
+        base=None, noise='brown', length=24.0,
+        base_fx='lowpass=f=420,highpass=f=60,volume=-22dB',
         sprinkles=[('casino/chips-handle-%d.ogg' % (1 + i % 6), 1.3 + i * 2.7, -20 - (i % 3) * 3, 0.9 + (i % 4) * 0.05)
                    for i in range(8)],
     ),
@@ -160,7 +160,12 @@ def render_loop(name, spec, tmp):
     length = spec['length']
     inputs, chains, mix = [], [], []
     idx = 0
-    if spec['base']:
+    if spec.get('noise'):
+        inputs += ['-f', 'lavfi', '-i', f"anoisesrc=color={spec['noise']}:amplitude=0.5:duration={length}:sample_rate={SR}"]
+        chains.append(f'[0:a]aformat=sample_rates={SR}:channel_layouts=stereo,{spec["base_fx"]}[l0]')
+        mix.append('[l0]')
+        idx = 1
+    elif spec['base']:
         inputs += ['-stream_loop', '-1', '-i', os.path.join(SRC, spec['base'])]
         chains.append(f'[0:a]aformat=sample_rates={SR}:channel_layouts=stereo,atrim=0:{length},{spec["base_fx"]}[l0]')
         mix.append('[l0]')

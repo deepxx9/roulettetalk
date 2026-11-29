@@ -7,13 +7,12 @@ export type Phase = 'idle' | 'pulling' | 'spinning' | 'result' | 'jackpot' | 'pr
 interface GameStore {
   phase: Phase;
   result: SpinResult | null;
-  balance: number;
-  lastWin: number;
+  points: number;
+  best: number;
   spins: number;
   setPhase: (p: Phase) => void;
   setResult: (r: SpinResult | null) => void;
-  addChips: (n: number) => void;
-  setLastWin: (n: number) => void;
+  addPoints: (n: number) => void;
 }
 
 export const useGame = create<GameStore>()(
@@ -21,14 +20,13 @@ export const useGame = create<GameStore>()(
     (set) => ({
       phase: 'idle',
       result: null,
-      balance: 500,
-      lastWin: 0,
+      points: 0,
+      best: 0,
       spins: 0,
       setPhase: (phase) => set({ phase }),
       setResult: (result) => set({ result }),
-      addChips: (n) => set((s) => ({ balance: Math.max(0, Math.round(s.balance + n)) })),
-      setLastWin: (lastWin) => set({ lastWin }),
+      addPoints: (n) => set((s) => ({ points: s.points + Math.round(n), best: Math.max(s.best, Math.round(n)) })),
     }),
-    { name: 'rt-game', partialize: (s) => ({ balance: s.balance, spins: s.spins }) },
+    { name: 'rt-game', version: 2, partialize: (s) => ({ points: s.points, best: s.best, spins: s.spins }) },
   ),
 );
