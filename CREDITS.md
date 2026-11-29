@@ -11,7 +11,7 @@ All source recordings are dedicated to the public domain under
 
 | Pack | Author | Source | Used for |
 | --- | --- | --- | --- |
-| Casino Audio (54 casino sound effects: cards, dice, chips) | Kenney (kenney.nl) | https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips | chips, cards, reel stops, UI texture, ambience sprinkles |
+| Casino Audio (54 casino sound effects: cards, dice, chips) | Kenney (kenney.nl) | https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips | chips, cards, reel stops, UI texture, room tone sprinkles |
 | Interface Sounds | Kenney (kenney.nl) | https://opengameart.org/content/interface-sounds | UI clicks, toggles, ticks, countdown |
 | 85 Short Music Jingles | Kenney (kenney.nl) | https://opengameart.org/content/85-short-music-jingles | win jingles, jackpot fanfare, lounge music bed |
 | Mechanical Sounds | bmaczero | https://opengameart.org/content/mechanical-sounds | lever, reel start, ticket printer, nudge |
@@ -19,7 +19,6 @@ All source recordings are dedicated to the public domain under
 | Clock Wind Sounds | bmaczero | https://opengameart.org/content/clock-wind-sounds | lever ratchet, reel spin loop |
 | Ticking Clock | bart | https://opengameart.org/content/ticking-clock | tease ticks |
 | 4 Metal Dings/Rings | starninjas | https://opengameart.org/content/4-metal-dingsrings | countdown, fanfare sparkle |
-| Crowd Shouting/Speaking Ambience | starninjas | https://opengameart.org/content/crowd-shoutingspeaking-ambience | casino floor ambience (heavily filtered) |
 | Coin Splash | lordtomorrow | https://opengameart.org/content/coin-splash | coin spill, big win |
 | Sack of Gold | amarikah | https://opengameart.org/content/sack-of-gold | coin spill |
 

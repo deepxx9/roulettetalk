@@ -1,6 +1,6 @@
 /** Shared canvas helpers for glossy, toy-like enamel symbols. */
 
-export const INK = '#231a14';
+export const INK = '#1b0b33';
 
 export function rr(x: number, y: number, w: number, h: number, r: number): Path2D {
   const p = new Path2D();
@@ -23,8 +23,8 @@ export function circle(cx: number, cy: number, r: number): Path2D {
 interface Bounds { x: number; y: number; w: number; h: number }
 
 /**
- * Fill a path like glossy enamel: thick ink outline, base colour, soft body shading,
- * a crescent of bounce light at the bottom and a crisp specular highlight at the top left.
+ * Flat cartoon fill: thick ink outline, flat base colour, one hard-edged shade on the lower
+ * right and one hard highlight on the upper left. No gradients.
  */
 export function enamel(
   ctx: CanvasRenderingContext2D,
@@ -35,13 +35,28 @@ export function enamel(
   dark: string,
   opts: { outline?: number; highlight?: boolean; shadow?: boolean } = {},
 ) {
-  const { outline = 4.2, highlight = true, shadow = true } = opts;
+  const { outline = 4.6, highlight = true } = opts;
   ctx.save();
-  if (shadow) {
+  ctx.fillStyle = base;
+  ctx.fill(path);
+  ctx.save();
+  ctx.clip(path);
+  // cel shade: the same shape nudged up-left, cut out of the body, leaves a crisp lower-right band
+  ctx.fillStyle = dark;
+  ctx.globalAlpha = 0.55;
+  ctx.fillRect(b.x - 10, b.y - 10, b.w + 20, b.h + 20);
+  ctx.globalAlpha = 1;
+  ctx.translate(-Math.max(2.4, b.w * 0.07), -Math.max(2.4, b.h * 0.08));
+  ctx.fillStyle = base;
+  ctx.fill(path);
+  ctx.restore();
+  if (highlight) {
     ctx.save();
-    ctx.translate(1.6, 2.6);
-    ctx.fillStyle = 'rgba(60,35,20,0.28)';
-    ctx.fill(path);
+    ctx.clip(path);
+    ctx.fillStyle = light;
+    ctx.beginPath();
+    ctx.ellipse(b.x + b.w * 0.3, b.y + b.h * 0.24, Math.max(2, b.w * 0.14), Math.max(1.4, b.h * 0.08), -0.6, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
   ctx.lineJoin = 'round';
@@ -49,43 +64,6 @@ export function enamel(
   ctx.lineWidth = outline;
   ctx.strokeStyle = INK;
   ctx.stroke(path);
-
-  ctx.save();
-  ctx.clip(path);
-  const g = ctx.createRadialGradient(b.x + b.w * 0.35, b.y + b.h * 0.3, 0, b.x + b.w * 0.5, b.y + b.h * 0.55, Math.max(b.w, b.h) * 0.75);
-  g.addColorStop(0, light);
-  g.addColorStop(0.45, base);
-  g.addColorStop(1, dark);
-  ctx.fillStyle = g;
-  ctx.fill(path);
-  // bounce light crescent
-  const bl = ctx.createLinearGradient(0, b.y + b.h * 0.7, 0, b.y + b.h);
-  bl.addColorStop(0, 'rgba(255,220,180,0)');
-  bl.addColorStop(1, 'rgba(255,214,170,0.35)');
-  ctx.fillStyle = bl;
-  ctx.fill(path);
-  if (highlight) {
-    ctx.globalCompositeOperation = 'screen';
-    const hx = b.x + b.w * 0.32;
-    const hy = b.y + b.h * 0.24;
-    const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, Math.max(4, Math.min(b.w, b.h) * 0.32));
-    hg.addColorStop(0, 'rgba(255,255,255,0.95)');
-    hg.addColorStop(0.35, 'rgba(255,255,255,0.45)');
-    hg.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = hg;
-    ctx.beginPath();
-    ctx.ellipse(hx, hy, b.w * 0.3, b.h * 0.2, -0.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-  // inner rim light for the "clay" thickness
-  ctx.lineWidth = 1.2;
-  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-  ctx.save();
-  ctx.clip(path);
-  ctx.translate(-0.8, -0.8);
-  ctx.stroke(path);
-  ctx.restore();
   ctx.restore();
 }
 

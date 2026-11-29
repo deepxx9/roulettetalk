@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSession, beginRound, finishSpeaking, cancelRound, closeReview, micLevel } from '../state/session';
+import { useSession, beginRound, finishSpeaking, cancelRound, closeReview, micLevel, retryModel } from '../state/session';
 import { useGame } from '../state/game';
 import { useSettings, useReducedMotion, type Lang } from '../state/settings';
 import { LABELS, TIER_MULTIPLIER } from '../game/reels';
@@ -110,7 +110,6 @@ function Bar({ name, value, hint }: { name: string; value: number; hint: string 
 
 function Review() {
   const r = useSession((s) => s.result)!;
-  const chips = useSession((s) => s.chipsWon);
   const transcript = useSession((s) => s.transcript);
   const reduced = useReducedMotion();
   const [shown, setShown] = useState(reduced ? r.total : 0);
@@ -135,7 +134,6 @@ function Review() {
         </span>
       </div>
       {r.doubled === 'lost' && <p className="review-lost">Double or nothing: you needed 60 before multipliers. This one pays nothing.</p>}
-      <p className="review-chips">{chips > 0 ? `+${chips} chips` : 'No chips this round'}</p>
       <div className="bars">
         <Bar name="Fluency" value={r.F} hint={`${r.stats.wpm} words per minute, ${r.stats.longPauses} long pauses`} />
         <Bar name="Range" value={r.L} hint={`${r.stats.unique} different words`} />
@@ -157,12 +155,13 @@ function Review() {
 export default function Ticket() {
   const step = useSession((s) => s.step);
   const countdown = useSession((s) => s.countdown);
-  const modelProgress = useSession((s) => s.modelProgress);
-  const modelReady = useSession((s) => s.modelReady);
+  const model = useSession((s) => s.model);
+  const modelReady = model.state === 'ready';
+  const mb = (n: number) => `${Math.round(n / 1e6)} MB`;
+  const progress = model.total ? `${mb(model.loaded)} of ${mb(model.total)}` : 'starting';
   const error = useSession((s) => s.error);
   const result = useGame((s) => s.result);
   const phase = useGame((s) => s.phase);
-  const stake = useSettings((s) => s.stake);
   const level = useSettings((s) => s.level);
   const prompt = useSession((s) => s.prompt);
   if (!step || !result || phase === 'jackpot' || phase === 'spinning') return null;
@@ -190,16 +189,15 @@ export default function Ticket() {
 
         {step === 'ticket' && (
           <div className="ticket-actions">
-            <p className="payout">Pays up to {Math.round(stake * mult * (result.twist === 'double' ? 2 : 1))} chips at a perfect score</p>
+            <p className="payout">Worth up to {Math.round(100 * mult * (result.twist === 'double' ? 2 : 1))} points</p>
             <button className="btn-go" onClick={() => { sfx('uiClick'); beginRound(); }}>
               <MicMark /> {result.prep ? 'Start prep' : 'Start speaking'}
             </button>
             <button className="btn-quiet" onClick={() => { sfx('uiClick'); cancelRound(); leverInput.autoPull(); }}>
-              Pull again for {stake} chips
+              Pull again
             </button>
-            {!modelReady && modelProgress > 0 && modelProgress < 1 && (
-              <p className="model-note">Getting the listening model ready: {Math.round(modelProgress * 100)}%. It stays on this device.</p>
-            )}
+            {model.state === 'loading' && <p className="model-note">Getting the listening model ready ({progress}). You can start talking now.</p>}
+            {model.state === 'error' && <p className="model-note">The listening model didn't download. <button className="link" onClick={retryModel}>Try again</button></p>}
           </div>
         )}
         {step === 'prep' && (
@@ -220,7 +218,8 @@ export default function Ticket() {
         {step === 'transcribing' && (
           <div className="listening">
             <span className="listening-dots" aria-hidden><i /><i /><i /></span>
-            <p>{modelReady ? 'Listening back to you, on this device' : `Downloading the listening model: ${Math.round(modelProgress * 100)}%`}</p>
+            <p>{modelReady ? 'Listening back to you, on this device' : `Finishing the listening model download (${progress})`}</p>
+            {!modelReady && model.total > 0 && <span className="dl-bar"><span style={{ '--v': model.loaded / model.total } as React.CSSProperties} /></span>}
           </div>
         )}
         {step === 'review' && <Review />}

@@ -28,12 +28,16 @@ export async function pickModel(pref: ModelPref, lang: Lang): Promise<Pick> {
   const cores = nav.hardwareConcurrency ?? 4;
   const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
   if (webgpu && mem >= 8 && !mobile) return { size: 'small', device, reason: 'Desktop with WebGPU' };
-  if (lang === 'pa' && (webgpu || mem >= 6)) return { size: 'small', device, reason: 'Punjabi needs the larger model' };
-  if (mem >= 4 && cores >= 4) return { size: 'base', device, reason: 'Mid-range device' };
-  return { size: 'tiny', device, reason: 'Keeps low-memory devices responsive' };
+  if (lang === 'pa' && webgpu) return { size: 'small', device, reason: 'Punjabi needs the larger model' };
+  if (!mobile && mem >= 4 && cores >= 4) return { size: 'base', device, reason: 'Desktop' };
+  return { size: 'tiny', device, reason: 'Fast download on phones' };
 }
 
 export interface Transcript { text: string; chunks: { text: string; timestamp: [number, number | null] }[] }
+
+export interface ModelStatus { state: 'idle' | 'loading' | 'ready' | 'error'; loaded: number; total: number; error: string }
+
+const STALL_MS = 45_000; // no bytes for this long counts as a failed download
 
 class Whisper {
   private worker: Worker | null = null;
@@ -41,33 +45,77 @@ class Whisper {
   private model = '';
   private seq = 0;
   private pending = new Map<number, { resolve: (t: Transcript) => void; reject: (e: Error) => void }>();
-  onProgress: ((loaded: number, total: number) => void) | null = null;
+  private failLoad: ((e: Error) => void) | null = null;
+  private stallTimer = 0;
+  status: ModelStatus = { state: 'idle', loaded: 0, total: 0, error: '' };
+  onStatus: ((s: ModelStatus) => void) | null = null;
+
+  private set(p: Partial<ModelStatus>) {
+    this.status = { ...this.status, ...p };
+    this.onStatus?.(this.status);
+  }
+
+  private armStall() {
+    clearTimeout(this.stallTimer);
+    this.stallTimer = window.setTimeout(() => this.fail(new Error('The download stalled')), STALL_MS);
+  }
+
+  /** Tear everything down so the next attempt starts clean (a crashed worker never answers again). */
+  private fail(e: Error) {
+    clearTimeout(this.stallTimer);
+    this.failLoad?.(e);
+    this.failLoad = null;
+    this.pending.forEach((p) => p.reject(e));
+    this.pending.clear();
+    this.worker?.terminate();
+    this.worker = null;
+    this.ready = null;
+    this.model = '';
+    this.set({ state: 'error', error: e.message });
+  }
 
   private spawn() {
     if (this.worker) return this.worker;
-    this.worker = new Worker(new URL('./whisper.worker.ts', import.meta.url), { type: 'module' });
-    this.worker.onmessage = (e) => {
+    const w = new Worker(new URL('./whisper.worker.ts', import.meta.url), { type: 'module' });
+    w.onerror = (ev) => { ev.preventDefault(); this.fail(new Error('The speech engine failed to start')); };
+    w.onmessageerror = () => this.fail(new Error('The speech engine sent a bad message'));
+    w.onmessage = (e) => {
       const m = e.data;
-      if (m.type === 'progress') this.onProgress?.(m.loaded, m.total);
-      else if (m.type === 'result') { this.pending.get(m.id)?.resolve({ text: m.text, chunks: m.chunks }); this.pending.delete(m.id); }
+      if (m.type === 'progress') {
+        this.armStall();
+        if (m.total) this.set({ loaded: m.loaded, total: m.total });
+      } else if (m.type === 'result') { this.pending.get(m.id)?.resolve({ text: m.text, chunks: m.chunks }); this.pending.delete(m.id); }
       else if (m.type === 'error' && m.id != null) { this.pending.get(m.id)?.reject(new Error(m.message)); this.pending.delete(m.id); }
     };
-    return this.worker;
+    this.worker = w;
+    return w;
   }
+
+  isReady() { return this.status.state === 'ready'; }
 
   load(pick: Pick): Promise<void> {
     const id = MODELS[pick.size].id;
     if (this.ready && this.model === id) return this.ready;
     this.model = id;
     const w = this.spawn();
+    this.set({ state: 'loading', loaded: 0, total: 0, error: '' });
+    this.armStall();
     this.ready = new Promise<void>((resolve, reject) => {
+      this.failLoad = reject;
       const on = (e: MessageEvent) => {
-        if (e.data.type === 'ready' && e.data.model === id) { w.removeEventListener('message', on); resolve(); }
-        if (e.data.type === 'error' && e.data.id == null) { w.removeEventListener('message', on); this.ready = null; reject(new Error(e.data.message)); }
+        if (e.data.type === 'ready' && e.data.model === id) {
+          w.removeEventListener('message', on);
+          clearTimeout(this.stallTimer);
+          this.failLoad = null;
+          this.set({ state: 'ready' });
+          resolve();
+        }
+        if (e.data.type === 'error' && e.data.id == null) { w.removeEventListener('message', on); this.fail(new Error(e.data.message)); }
       };
       w.addEventListener('message', on);
       w.postMessage({ type: 'load', model: id, device: pick.device });
     });
+    this.ready.catch(() => undefined);
     return this.ready;
   }
 

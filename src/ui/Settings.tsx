@@ -102,7 +102,6 @@ export default function Settings({ open, onClose }: { open: boolean; onClose: ()
 
         <Group title="Machine">
           <Choice label="Theme" value={s.theme} options={Object.values(THEMES).map((t) => ({ v: t.id, label: t.name }))} onChange={(v) => s.set({ theme: v })} />
-          <Slider label="Stake per pull" value={s.stake} min={5} max={50} step={5} onChange={(v) => s.set({ stake: v })} format={(v) => `${v} chips`} />
         </Group>
 
         <Group title="Odds">

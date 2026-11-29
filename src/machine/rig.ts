@@ -28,3 +28,8 @@ export type Rig = typeof rig;
 export const TAU = Math.PI * 2;
 
 if (import.meta.env.DEV) (window as unknown as { __rig: Rig }).__rig = rig;
+
+/** Angle at which reel face `face` sits on the payline (the strip scrolls; 12 faces per turn). */
+export function faceAngle(face: number, faces = 12): number {
+  return TAU * (1 - (face + 0.5) / faces);
+}

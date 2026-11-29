@@ -10,18 +10,12 @@ import { pipeline, env, type AutomaticSpeechRecognitionPipeline } from '@hugging
 // no third-party code at runtime, and it works offline once cached.
 import asyncifyMjs from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url';
 import asyncifyWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
-import plainMjs from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url';
-import plainWasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 
 env.allowLocalModels = false;
 env.useBrowserCache = true;
 {
-  // older Safari without WebGPU can't run the asyncify build (mirrors Transformers.js's own rule)
-  const ua = navigator.userAgent;
-  const m = /Version\/(\d+).*Safari/.exec(ua);
-  const oldSafari = !!m && !/Chrome|Chromium|Edg/.test(ua) && Number(m[1]) < 26 && !('gpu' in navigator);
   const onnx = env.backends.onnx as { wasm?: { wasmPaths?: unknown } };
-  if (onnx.wasm) onnx.wasm.wasmPaths = oldSafari ? { mjs: plainMjs, wasm: plainWasm } : { mjs: asyncifyMjs, wasm: asyncifyWasm };
+  if (onnx.wasm) onnx.wasm.wasmPaths = { mjs: asyncifyMjs, wasm: asyncifyWasm };
 }
 
 type Msg =
@@ -38,6 +32,8 @@ async function load(model: string, device: 'webgpu' | 'wasm') {
     device,
     dtype: device === 'webgpu' ? { encoder_model: 'fp32', decoder_model_merged: 'q4' } : 'q8',
     progress_callback: (p: { status: string; file?: string; loaded?: number; total?: number }) => {
+      if (p.status === 'progress_total' && p.total) { postMessage({ type: 'progress', loaded: p.loaded ?? 0, total: p.total }); return; }
+      if ((p.status === 'initiate' || p.status === 'download') && p.file) postMessage({ type: 'progress', loaded: 0, total: 0 });
       if (p.status === 'progress' && p.file) {
         files.set(p.file, { loaded: p.loaded ?? 0, total: p.total ?? 0 });
         let l = 0, t = 0;

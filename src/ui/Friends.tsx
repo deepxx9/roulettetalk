@@ -4,13 +4,13 @@ import { useSettings } from '../state/settings';
 import { controller } from '../machine/controller';
 import { leverInput } from '../machine/leverInput';
 import { useSession } from '../state/session';
-import { CloseMark, ChipMark } from './icons';
+import { CloseMark, AvatarMark } from './icons';
 import { sfx } from '../audio/sfx';
 
-/** Avatars are chip colourways: custom, no uploads, nothing to moderate. */
+/** Avatars are colour blobs: custom, no uploads, nothing to moderate. */
 const AVATARS = ['#c81f2c', '#11807f', '#e9b23b', '#2a2421', '#7a4fb5', '#3a7d2c', '#d9622b', '#2f5fb3'];
 function Avatar({ n, size = 32 }: { n: number; size?: number }) {
-  return <ChipMark size={size} base={AVATARS[n % AVATARS.length]} />;
+  return <AvatarMark size={size} color={AVATARS[n % AVATARS.length]} />;
 }
 
 export default function Friends({ open, onClose }: { open: boolean; onClose: () => void }) {

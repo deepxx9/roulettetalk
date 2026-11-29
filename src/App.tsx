@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSettings, useReducedMotion } from './state/settings';
 import { getTheme } from './themes';
 import { leverInput } from './machine/leverInput';
@@ -8,11 +8,10 @@ import Ticket from './ui/Ticket';
 import Settings from './ui/Settings';
 import Friends from './ui/Friends';
 import JackpotOverlay from './ui/JackpotOverlay';
+import Machine2D from './machine2d/Machine2D';
 import { controller } from './machine/controller';
-import { dealTicket, useSession } from './state/session';
+import { dealTicket, preloadModel, useSession } from './state/session';
 import { startAudio } from './audio/howlerEngine';
-
-const Scene = lazy(() => import('./machine/Scene'));
 
 function useFontsReady(families: string[]) {
   const [ready, setReady] = useState(false);
@@ -23,38 +22,30 @@ function useFontsReady(families: string[]) {
   return ready;
 }
 
-function useCompact() {
-  const q = '(max-width: 720px)';
-  const [c, setC] = useState(() => matchMedia(q).matches);
-  useEffect(() => {
-    const m = matchMedia(q);
-    const on = () => setC(m.matches);
-    m.addEventListener('change', on);
-    return () => m.removeEventListener('change', on);
-  }, []);
-  return c;
-}
-
 export default function App() {
   const themeId = useSettings((s) => s.theme);
   const theme = getTheme(themeId);
   const fonts = useFontsReady(['"Bagel Fat One"', '"Nunito Variable"']);
-  const compact = useCompact();
   const phase = useGame((s) => s.phase);
   const reduced = useReducedMotion();
-  const ticketOpen = useSession((s) => s.step !== null) && (phase !== 'spinning' && phase !== 'jackpot');
+  const step = useSession((s) => s.step);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
 
-  useEffect(() => { const off = controller.onResult((r) => { dealTicket(r); }); return () => { off(); }; }, []);
+  useEffect(() => {
+    const off = controller.onResult((r) => { dealTicket(r); });
+    return () => { off(); };
+  }, []);
 
-  // browsers only allow audio after a gesture: load the theme's sound pack on the first one
+  // Browsers only allow audio after a gesture. The first one also starts fetching the speech
+  // model, so it's usually ready long before the first answer ends.
   useEffect(() => {
     let started = false;
     const go = () => {
       if (started) return;
       started = true;
       startAudio(theme).catch((e) => console.warn('audio', e));
+      preloadModel().catch(() => undefined);
     };
     window.addEventListener('pointerdown', go, { once: true });
     window.addEventListener('keydown', go, { once: true });
@@ -84,15 +75,21 @@ export default function App() {
     };
   }, []);
 
+  const showTicket = !!step && phase !== 'spinning' && phase !== 'jackpot';
   return (
-    <div className={`stage phase-${phase}`} data-theme={theme.id} data-reduced={reduced}>
-      <div className="backdrop" aria-hidden />
-      <div className="scene">{fonts && <Suspense fallback={null}><Scene theme={theme} compact={compact} focus={ticketOpen ? (compact ? 'top' : 'left') : 'full'} /></Suspense>}</div>
-      <div className="grain" aria-hidden />
-      <button className="sr-pull" onClick={() => leverInput.autoPull()}>Pull the lever</button>
+    <div className={`stage phase-${phase} ${showTicket ? 'has-ticket' : ''}`} data-theme={theme.id} data-reduced={reduced}>
       <Hud onSettings={() => setSettingsOpen(true)} onFriends={() => setFriendsOpen(true)} />
-      <p className="pull-hint" aria-hidden>{compact ? 'Drag the lever down' : 'Drag the lever, or hold Space'}</p>
-      <Ticket />
+      <main className="layout">
+        <section className="machine-col" aria-label="Slot machine">
+          {fonts && <Machine2D theme={theme} />}
+          <p className="pull-hint">
+            <span className="hint-desktop">Drag the lever or hold <kbd>Space</kbd></span>
+            <span className="hint-touch">Drag the lever down</span>
+          </p>
+          <button className="sr-pull" onClick={() => leverInput.autoPull()}>Pull the lever</button>
+        </section>
+        <Ticket />
+      </main>
       <JackpotOverlay theme={theme} />
       <Settings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <Friends open={friendsOpen} onClose={() => setFriendsOpen(false)} />

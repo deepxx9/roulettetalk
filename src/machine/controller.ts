@@ -1,12 +1,13 @@
 import gsap from 'gsap';
-import { rig, TAU } from './rig';
-import { faceAngle } from './Reel';
-import { FACES, STRIPS, faceFor, isJackpot, isMegaJackpot, resultValue, spin, TIER_MULTIPLIER, type ReelId, type SpinResult } from '../game/reels';
+import { rig, TAU, faceAngle } from './rig';
+
+import { FACES, STRIPS, faceFor, isJackpot, resultValue, spin, TIER_MULTIPLIER, type ReelId, type SpinResult } from '../game/reels';
 import { cryptoRandom } from '../game/rng';
 import { useSettings, reducedMotionNow } from '../state/settings';
 import { useGame } from '../state/game';
 import { sfx, haptic } from '../audio/sfx';
 import { engine } from '../audio/engine';
+import { fx } from '../machine2d/fx';
 
 const CRUISE = 24; // rad/s at full spin
 type Listener = (r: SpinResult) => void;
@@ -57,7 +58,6 @@ export const controller = {
     this.forced = null;
     game.setResult(null);
     game.setPhase('spinning');
-    game.addChips(-settings.stake);
     useGame.setState((s) => ({ spins: s.spins + 1 }));
 
     const rm = reducedMotionNow();
@@ -79,6 +79,7 @@ export const controller = {
       gsap.fromTo(rig, { tilt: -0.03 * k }, { tilt: 0, duration: 1.1, ease: 'elastic.out(1, 0.25)' });
     }
 
+    fx.glitch(0.45);
     // 2. reels spin up with a little backwards kick (anticipation)
     rig.bulbMode = 'spin';
     sfx('reelStart');
@@ -153,6 +154,7 @@ export const controller = {
         onComplete: () => {
           sfx(`reelStop${i}` as 'reelStop0', { volume: 0.7 });
           rig.plates[i] = 1;
+          fx.stop(i);
           done();
         },
       });
@@ -171,6 +173,8 @@ export const controller = {
     tl.add(() => {
       sfx(`reelStop${i}` as 'reelStop0', { rate: 0.96 + i * 0.03 });
       haptic(18);
+      fx.stop(i);
+      if (i === 3) fx.glitch(0.3);
       gsap.fromTo(rig.reelBounce, { [i]: 1 * k }, { [i]: 0, duration: 0.5, ease: 'elastic.out(1, 0.3)' });
       gsap.fromTo(rig, { squash: 0.012 * k }, { squash: 0, duration: 0.35, ease: 'elastic.out(1, 0.4)' });
       rig.plates[i] = 1;
@@ -202,6 +206,8 @@ export const controller = {
       gsap.fromTo(rig, { marqueeFlash: 1 }, { marqueeFlash: 0, duration: big ? 2.2 : 0.9, ease: 'power2.out', repeat: big ? 2 : 0 });
       if (big) gsap.fromTo(rig, { shake: 1 * k }, { shake: 0, duration: 0.9, ease: 'power2.out' });
     }
+    fx.confetti(big ? 90 : tier >= 3 ? 50 : 24);
+    fx.glitch(big ? 1 : 0.5);
     if (big) {
       sfx('jackpotFanfare');
       sfx('coinSpill', { volume: 0.9 });
@@ -213,7 +219,6 @@ export const controller = {
     const game = useGame.getState();
     game.setResult(result);
     game.setPhase(big ? 'jackpot' : 'result');
-    if (isMegaJackpot(result)) game.setLastWin(-1);
     gsap.delayedCall(rm ? 0.2 : 1.2, () => {
       if (rig.bulbMode !== 'off') rig.bulbMode = 'idle';
     });

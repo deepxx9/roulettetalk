@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Application, Container, Sprite, Texture } from 'pixi.js';
 import type { ThemePack } from '../themes/types';
-import { paintCardBack, paintCardFace, paintChipFrames, softened } from './chipArt';
+import { paintCardBack, paintCardFace, softened } from './chipArt';
 import { sfx } from '../audio/sfx';
 
 interface Bit {
@@ -21,10 +21,28 @@ const FRAMES = 12;
 
 /** Builds every texture up front so the celebration itself never stalls. */
 function buildTextures(theme: ThemePack) {
-  const chipSets = theme.chips.slice(0, 2).map((chip) => {
-    const sharp = paintChipFrames(chip, FRAMES, 160);
-    return [sharp, sharp.map((c) => softened(c, 4)), sharp.map((c) => softened(c, 9))].map((lvl) => lvl.map((c) => Texture.from(c)));
+  // the reel symbols themselves burst out: golden 7s, cherries, bells, dice, mics, bombs
+  const picks: [0 | 1 | 2 | 3, string | number][] = [[0, 'philosophical'], [0, 'philosophical'], [0, 'easy'], [0, 'medium'], [3, 'double'], [3, 'straight'], [2, 10], [1, 60]];
+  const chipSets = picks.map(([reel, v]) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 160;
+    const ctx = c.getContext('2d')!;
+    ctx.translate(8, 8);
+    ctx.scale(1.44, 1.44);
+    theme.symbols[reel](ctx, v);
+    // one texture per blur level; tumbling is a y-flip, so every "frame" is the same image
+    return [c, softened(c, 4), softened(c, 9)].map((lvl) => Array.from({ length: FRAMES }, () => Texture.from(lvl)));
   });
+  // paper confetti
+  const confetti = ['#ffd23f', '#ff4f6d', '#23c9b6', '#fff4dc', '#b388ff'].map((col) => {
+    const c = document.createElement('canvas');
+    c.width = 40; c.height = 60;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = col; ctx.strokeStyle = '#1b0b33'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.roundRect(4, 4, 32, 52, 4); ctx.fill(); ctx.stroke();
+    return [c, softened(c, 3), softened(c, 6)].map((lvl) => Array.from({ length: FRAMES }, () => Texture.from(lvl)));
+  });
+  chipSets.push(...confetti, ...confetti);
   const ranks: [string, boolean][] = [['A', true], ['7', false], ['K', true], ['Q', false], ['A', false]];
   const faces = ranks.map(([r, red]) => {
     const f = paintCardFace(theme, r, red);
@@ -122,9 +140,9 @@ export default function JackpotScene({ theme, intensity, mega, onDone }: Jackpot
           const base = (s as Sprite & { baseScale: number }).baseScale;
           const c = Math.cos(b.tumble);
           if (b.kind === 'chip' && b.frames) {
-            const f = Math.min(FRAMES - 1, Math.floor(Math.abs(Math.sin(b.tumble)) * FRAMES));
-            s.texture = b.frames[b.blur][f];
-            s.scale.set(base, base * (c < 0 ? -1 : 1));
+            s.texture = b.frames[b.blur][0];
+            // flat cartoon tumble: squash through the flip like a coin
+            s.scale.set(base * Math.max(0.12, Math.abs(c)), base);
           } else if (b.face && b.back) {
             s.texture = c >= 0 ? b.face[b.blur] : b.back[b.blur];
             s.scale.set(base * Math.max(0.04, Math.abs(c)), base);

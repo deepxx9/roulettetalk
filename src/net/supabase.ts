@@ -23,7 +23,7 @@ export async function session(): Promise<Session | null> {
 }
 
 export async function signInWithEmail(email: string) {
-  const { error } = await (await sb()).auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin } });
+  const { error } = await (await sb()).auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + import.meta.env.BASE_URL } });
   if (error) throw error;
 }
 
