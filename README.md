@@ -56,6 +56,9 @@ from `.env.example`. Apply `supabase/migrations/0001_init.sql` to your Supabase 
   algorithmic tips and a letter grade (S to D from the base score, BUST on a lost double).
   `src/ui/ScoreReveal.tsx` plays the score cutscene: odometer wheels roll up the total, the
   multipliers cascade in and the grade stamp slams down with shockwaves. Chinese words are counted with `Intl.Segmenter`.
+- `src/achievements/`: 15 trophies with hand-drawn SVG medallions, a daily streak that follows
+  the player's local midnight, unlock toasts that wait for cutscenes to finish, and a Trophies
+  cabinet. The unlock rules are pure functions in `logic.ts` with unit tests.
 - `src/content/`: 409 prompts in three languages and a topic lexicon of power words.
 - `supabase/`: schema, row-level security and server-side validation, with tests.
 

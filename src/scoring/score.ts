@@ -51,6 +51,8 @@ export interface ScoreResult {
     keywordsHit: string[]; keywordsMissed: string[];
     powerUsed: PowerWord[]; powerUnused: PowerWord[];
     repeated: { word: string; count: number } | null;
+    /** Seconds actually spoken (recorded), as opposed to the time allotted. */
+    seconds: number;
   };
   tips: string[];
 }
@@ -249,7 +251,7 @@ export function score(input: ScoreInput): ScoreResult {
   const stats = {
     words, wpm: Math.round(wpm), unique: new Set(content).size, mattr: m,
     fillers, fillerCount, longestPause, longPauses: longPauses.length,
-    keywordsHit, keywordsMissed, powerUsed, powerUnused, repeated,
+    keywordsHit, keywordsMissed, powerUsed, powerUnused, repeated, seconds: input.spoken,
   };
   return { F, L, C, V, P, base, mTier, mLevel, total: Math.round(total), doubled, stats, tips: tips(input, stats, [lo, hi]) };
 }

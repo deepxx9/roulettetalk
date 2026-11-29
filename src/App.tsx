@@ -10,6 +10,9 @@ import Friends from './ui/Friends';
 import JackpotOverlay from './ui/JackpotOverlay';
 import Intro from './ui/Intro';
 import ScoreReveal from './ui/ScoreReveal';
+import AchievementToast from './achievements/Toast';
+import Cabinet from './achievements/Cabinet';
+import { trackAchievements } from './achievements/track';
 import Machine2D from './machine2d/Machine2D';
 import { controller } from './machine/controller';
 import { dealTicket, preloadModel, useSession } from './state/session';
@@ -36,6 +39,9 @@ export default function App() {
   const step = useSession((s) => s.step);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
+  const [trophiesOpen, setTrophiesOpen] = useState(false);
+
+  useEffect(() => trackAchievements(), []);
 
   // the page behind the stage (overscroll, safe areas) matches the theme backdrop
   useEffect(() => {
@@ -96,7 +102,7 @@ export default function App() {
   return (
     <div className={`stage phase-${phase} ${showTicket ? 'has-ticket' : ''}`} data-theme={theme.id} data-reduced={reduced}
       style={theme.skin as React.CSSProperties}>
-      <Hud onSettings={() => setSettingsOpen(true)} onFriends={() => setFriendsOpen(true)} />
+      <Hud onSettings={() => setSettingsOpen(true)} onFriends={() => setFriendsOpen(true)} onTrophies={() => setTrophiesOpen(true)} />
       <main className="layout">
         <section className="machine-col" aria-label="Slot machine">
           {fonts && <Machine2D theme={theme} />}
@@ -111,6 +117,8 @@ export default function App() {
       <JackpotOverlay theme={theme} />
       <Intro />
       <ScoreReveal />
+      <AchievementToast />
+      <Cabinet open={trophiesOpen} onClose={() => setTrophiesOpen(false)} />
       <Settings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <Friends open={friendsOpen} onClose={() => setFriendsOpen(false)} />
     </div>

@@ -148,7 +148,9 @@ export async function finishSpeaking() {
       keywords: st.prompt!.keywords[lang], topicWords, powerWords: st.powerWords,
       pace: lang === 'en' ? [s.paceMin, s.paceMax] : undefined,
     });
-    set({ step: 'review', transcript: t.text, result: res });
+    // flag the score cutscene in the same update, so the ticket count-up and trophy toasts
+    // already know to wait on the very first render of the review
+    set({ step: 'review', transcript: t.text, result: res, revealing: !reducedMotionNow() });
     useGame.getState().addPoints(res.total);
     if (onlineEnabled) {
       // best effort: the server recomputes the score and rejects impossible stats

@@ -132,6 +132,7 @@ export default function ScoreReveal() {
     // remember every result, so turning motion back on later can't replay an old one
     setShown(result);
     if (!reduced) setPlaying(true);
+    else useSession.setState({ revealing: false });
   }, [step, result, shown, reduced]);
   useEffect(() => { if (step !== 'review') setPlaying(false); }, [step]);
   useEffect(() => { useSession.setState({ revealing: playing }); }, [playing]);
