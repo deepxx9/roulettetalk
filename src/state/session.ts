@@ -7,12 +7,15 @@ import { getLexicon, pickPrompt, powerWordsFor, promptLang } from '../content';
 import { cryptoRandom } from '../game/rng';
 import { Recorder } from '../speech/recorder';
 import { pickModel, whisper, type ModelStatus } from '../speech/whisper';
-import { score, type ScoreResult } from '../scoring/score';
+import { score, focusMet, type FocusKind, type ScoreResult } from '../scoring/score';
+import { checkStructure, suggestFramework, type BeatCheck, type FrameworkId } from '../coach/frameworks';
+import { useStats } from './stats';
+import { toWav } from '../speech/wav';
 import { sfx } from '../audio/sfx';
 import type { SpinResult } from '../game/reels';
 import { onlineEnabled } from '../net/supabase';
 
-export type Step = 'ticket' | 'prep' | 'speaking' | 'transcribing' | 'review' | 'error';
+export type Step = 'ticket' | 'prep' | 'showtime' | 'speaking' | 'transcribing' | 'review' | 'error';
 
 interface SessionStore {
   step: Step | null;
@@ -26,12 +29,31 @@ interface SessionStore {
   error: string;
   recent: string[];
   daily: boolean;
+  framework: FrameworkId;
+  /** Seconds the current speaking turn lasts (an Encore is shorter than the reel said). */
+  speakTotal: number;
+  encore: number; // 0 for a fresh prompt, 1+ for each Encore of it
+  structure: BeatCheck[] | null;
+  replayUrl: string;
+  /** Last round's Focus and whether this round met it. */
+  focusCheck: { kind: FocusKind; met: boolean } | null;
 }
 
 export const useSession = create<SessionStore>()(() => ({
   step: null, prompt: null, shownLang: 'en', powerWords: [], countdown: 0, model: whisper.status,
   transcript: '', result: null, error: '', recent: [], daily: false,
+  framework: 'prep', speakTotal: 0, encore: 0, structure: null, replayUrl: '', focusCheck: null,
 }));
+
+function dropReplay() {
+  const u = useSession.getState().replayUrl;
+  if (u) URL.revokeObjectURL(u);
+  set({ replayUrl: '' });
+}
+
+export function setFramework(framework: FrameworkId) {
+  set({ framework });
+}
 
 const rnd = cryptoRandom();
 let recorder: Recorder | null = null;
@@ -46,9 +68,12 @@ export async function dealTicket(r: SpinResult) {
   const s = useSettings.getState();
   const prompt = await pickPrompt(r.difficulty, rnd, useSession.getState().recent);
   const powerWords = await powerWordsFor(prompt, s.targetLang, s.level);
+  dropReplay();
+  const framework = s.framework === 'auto' ? suggestFramework(prompt.text.en, r.difficulty) : s.framework;
   set((st) => ({
     step: 'ticket', prompt, powerWords, shownLang: promptLang(s.nativeLang, s.targetLang, s.level),
     result: null, transcript: '', error: '', recent: [...st.recent.slice(-40), prompt.id],
+    framework, speakTotal: r.time, encore: 0, structure: null, focusCheck: null,
   }));
   sfx('ticketPrint');
   preloadModel().catch(() => undefined);
@@ -75,49 +100,74 @@ function clear() {
 export async function beginRound() {
   if (!spin) return;
   clear();
-  // ask for the mic up front so the permission prompt doesn't eat speaking time
-  recorder = new Recorder();
+  dropReplay();
+  // ask for the mic up front so the permission prompt doesn't eat prep or speaking time
+  const probe = new Recorder();
   try {
-    await recorder.start(useSettings.getState().micDeviceId || undefined);
+    await probe.start(useSettings.getState().micDeviceId || undefined);
   } catch {
     set({ step: 'error', error: 'Microphone blocked. Allow microphone access for this site in your browser settings, then try again.' });
     return;
   }
-  // recording only matters while speaking; discard prep audio
+  probe.cancel();
   const prep = spin.prep;
   if (prep > 0) {
-    recorder.cancel();
-    recorder = null;
     set({ step: 'prep', countdown: prep });
     useGame.getState().setPhase('prep');
     timer = window.setInterval(() => {
       const c = useSession.getState().countdown - 1;
       if (c <= 3 && c > 0) sfx('countBeep');
-      if (c <= 0) { clear(); startSpeaking(); } else set({ countdown: c });
+      if (c <= 0) { clear(); showtime(); } else set({ countdown: c });
     }, 1000);
   } else {
-    startSpeaking(true);
+    showtime();
   }
 }
 
-async function startSpeaking(alreadyRecording = false) {
+/** 3, 2, 1, go: a beat to breathe and get the first line ready. Skippable in Settings. */
+function showtime() {
+  clear();
+  if (!useSettings.getState().showtime) { startSpeaking(); return; }
+  set({ step: 'showtime', countdown: 3 });
+  sfx('countBeep');
+  timer = window.setInterval(() => {
+    const c = useSession.getState().countdown - 1;
+    if (c <= 0) { clear(); startSpeaking(); } else { sfx('countBeep'); set({ countdown: c }); }
+  }, 800);
+}
+
+async function startSpeaking() {
   if (!spin) return;
-  if (!alreadyRecording) {
-    recorder = new Recorder();
-    try {
-      await recorder.start(useSettings.getState().micDeviceId || undefined);
-    } catch {
-      set({ step: 'error', error: 'Microphone blocked. Allow microphone access for this site, then try again.' });
-      return;
-    }
+  recorder = new Recorder();
+  try {
+    await recorder.start(useSettings.getState().micDeviceId || undefined);
+  } catch {
+    set({ step: 'error', error: 'Microphone blocked. Allow microphone access for this site, then try again.' });
+    return;
   }
   sfx('countGo');
-  set({ step: 'speaking', countdown: spin.time });
+  const total = useSession.getState().speakTotal || spin.time;
+  set({ step: 'speaking', countdown: total });
   useGame.getState().setPhase('speaking');
   timer = window.setInterval(() => {
     const c = useSession.getState().countdown - 1;
     if (c <= 0) { clear(); sfx('timeUp'); finishSpeaking(); } else set({ countdown: c });
   }, 1000);
+}
+
+/**
+ * Encore: the same prompt with 25 percent less time. Repeating a talk under shrinking time
+ * builds fluency (the 4/3/2 technique: Maurice, 1983; Nation, 1989). Prep is skipped because
+ * you already know what you want to say.
+ */
+export function encore() {
+  if (!spin) return;
+  const st = useSession.getState();
+  const next = Math.max(15, Math.round((st.speakTotal * 0.75) / 5) * 5);
+  dropReplay();
+  set({ speakTotal: next, encore: st.encore + 1, result: null, transcript: '', structure: null, focusCheck: null });
+  useGame.getState().setPhase('result');
+  showtime();
 }
 
 export function micLevel(): number {
@@ -129,6 +179,8 @@ export async function finishSpeaking() {
   if (!recorder || !spin) return;
   const rec = await recorder.stop();
   recorder = null;
+  // the audio buffer is handed to the worker, so keep a WAV copy for the instant replay
+  if (useSettings.getState().replay && rec.audio.length) set({ replayUrl: URL.createObjectURL(toWav(rec.audio)) });
   set({ step: 'transcribing' });
   useGame.getState().setPhase('scoring');
   const st = useSession.getState();
@@ -142,13 +194,20 @@ export async function finishSpeaking() {
     const topicWords = (lex[st.prompt!.topic]?.[lang] ?? []).map((w) => w.script);
     const res = score({
       transcript: t.text, lang, target: s.targetLang, level: s.level, difficulty: spin.difficulty, twist: spin.twist,
-      allotted: spin.time, spoken: rec.seconds, pauses: rec.pauses,
+      allotted: st.speakTotal || spin.time, spoken: rec.seconds, pauses: rec.pauses,
       keywords: st.prompt!.keywords[lang], topicWords, powerWords: st.powerWords,
       pace: lang === 'en' ? [s.paceMin, s.paceMax] : undefined,
     });
-    set({ step: 'review', transcript: t.text, result: res });
+    const structure = checkStructure(st.framework, t.text, lang);
+    // check last round's Focus, then this round's top tip becomes the next Focus
+    const stats = useStats.getState();
+    const met = stats.focus ? focusMet(stats.focus, res, { spoken: rec.seconds, allotted: st.speakTotal || spin.time, pace: lang === 'en' ? [s.paceMin, s.paceMax] : undefined, lang }) : null;
+    const focusCheck = stats.focus && met !== null ? { kind: stats.focus, met } : null;
+    stats.record(res.base, res.focus?.kind ?? null, met);
+    set({ step: 'review', transcript: t.text, result: res, structure, focusCheck });
     useGame.getState().addPoints(res.total);
-    if (onlineEnabled) {
+    // Encores don't go to the leaderboard: the reel didn't deal that time
+    if (onlineEnabled && !st.encore) {
       // best effort: the server recomputes the score and rejects impossible stats
       import('../net/supabase').then(async (net) => {
         if (await net.session()) await net.submitRound(spin!, lang, s.level, rec.seconds, res, useSession.getState().daily);
@@ -164,6 +223,7 @@ export async function finishSpeaking() {
 
 export function cancelRound() {
   clear();
+  dropReplay();
   recorder?.cancel();
   recorder = null;
   set({ step: null });
@@ -171,6 +231,7 @@ export function cancelRound() {
 }
 
 export function closeReview() {
+  dropReplay();
   set({ step: null });
   useGame.getState().setPhase('idle');
 }
@@ -183,4 +244,9 @@ function whisperSize() {
 /** Retry after an error: re-transcribe isn't possible (audio was handed off), so re-run the round. */
 export function retryModel() {
   preloadModel().catch(() => undefined);
+}
+
+// dev-only handle so browser tests can stage a review without a real recording
+if (import.meta.env.DEV) {
+  (globalThis as Record<string, unknown>).__rt = { useSession, useGame, cancelRound, closeReview, score, checkStructure };
 }

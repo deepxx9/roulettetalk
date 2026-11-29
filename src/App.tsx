@@ -8,6 +8,9 @@ import Ticket from './ui/Ticket';
 import Settings from './ui/Settings';
 import Friends from './ui/Friends';
 import JackpotOverlay from './ui/JackpotOverlay';
+import Coach from './ui/CoachCorner';
+import Backdrop from './ui/Backdrop';
+import { Showtime } from './ui/coachKit';
 import Machine2D from './machine2d/Machine2D';
 import { controller } from './machine/controller';
 import { dealTicket, preloadModel, useSession } from './state/session';
@@ -31,6 +34,7 @@ export default function App() {
   const step = useSession((s) => s.step);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
+  const [coachOpen, setCoachOpen] = useState(false);
 
   useEffect(() => {
     const off = controller.onResult((r) => { dealTicket(r); });
@@ -78,7 +82,8 @@ export default function App() {
   const showTicket = !!step && phase !== 'spinning' && phase !== 'jackpot';
   return (
     <div className={`stage phase-${phase} ${showTicket ? 'has-ticket' : ''}`} data-theme={theme.id} data-reduced={reduced}>
-      <Hud onSettings={() => setSettingsOpen(true)} onFriends={() => setFriendsOpen(true)} />
+      <Backdrop />
+      <Hud onSettings={() => setSettingsOpen(true)} onFriends={() => setFriendsOpen(true)} onCoach={() => setCoachOpen(true)} />
       <main className="layout">
         <section className="machine-col" aria-label="Slot machine">
           {fonts && <Machine2D theme={theme} />}
@@ -93,6 +98,8 @@ export default function App() {
       <JackpotOverlay theme={theme} />
       <Settings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <Friends open={friendsOpen} onClose={() => setFriendsOpen(false)} />
+      <Coach open={coachOpen} onClose={() => setCoachOpen(false)} />
+      <Showtime />
     </div>
   );
 }

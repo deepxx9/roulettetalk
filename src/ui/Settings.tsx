@@ -6,6 +6,7 @@ import { Recorder } from '../speech/recorder';
 import { MODELS } from '../speech/whisper';
 import { sfx } from '../audio/sfx';
 import { CloseMark } from './icons';
+import { FRAMEWORKS, FRAMEWORK_ORDER, type FrameworkId } from '../coach/frameworks';
 
 const LANGS: { v: Lang; label: string }[] = [
   { v: 'en', label: 'English' },
@@ -131,6 +132,16 @@ export default function Settings({ open, onClose }: { open: boolean; onClose: ()
           <Slider label="Effects" value={s.sfxVolume} min={0} max={1} step={0.05} onChange={(v) => s.set({ sfxVolume: v })} format={pct} />
           <Slider label="Music" value={s.musicVolume} min={0} max={1} step={0.05} onChange={(v) => s.set({ musicVolume: v })} format={pct} />
           <Slider label="Room ambience" value={s.ambienceVolume} min={0} max={1} step={0.05} onChange={(v) => s.set({ ambienceVolume: v })} format={pct} />
+        </Group>
+
+        <Group title="Coaching">
+          <Choice<'auto' | FrameworkId> label="Speech framework" value={s.framework} onChange={(v) => s.set({ framework: v })} options={[
+            { v: 'auto', label: 'Match the prompt' }, ...FRAMEWORK_ORDER.map((id) => ({ v: id, label: FRAMEWORKS[id].name })),
+          ]} />
+          <Toggle label="Beat guide" hint="Lights up the framework step you should be on while the clock runs" checked={s.beatGuide} onChange={(v) => s.set({ beatGuide: v })} />
+          <Toggle label="Showtime countdown" hint="3, 2, 1, go before you speak" checked={s.showtime} onChange={(v) => s.set({ showtime: v })} />
+          <Toggle label="Warm-up breath button" hint="An 8 second calming breath before you start" checked={s.warmup} onChange={(v) => s.set({ warmup: v })} />
+          <Toggle label="Instant replay" hint="Hear your own answer after scoring. Stays on this device and is deleted when the ticket closes." checked={s.replay} onChange={(v) => s.set({ replay: v })} />
         </Group>
 
         <Group title="Motion and feel">
