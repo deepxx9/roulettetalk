@@ -108,3 +108,13 @@ describe('cross-script Punjabi', () => {
     expect(findPhrase('ਵਾਤਾਵਰਣ', t, tokenize(t, 'pa'))).toBe(true);
   });
 });
+
+import { loadTraditionalMap, toSimplified } from './indic';
+describe('Mandarin script folding', () => {
+  it('folds Traditional to Simplified so Simplified power words match', async () => {
+    await loadTraditionalMap();
+    const t = toSimplified('特朗普與土耳其總統通話後發表了聲明，這個傳統很好');
+    expect(t).toContain('总统');
+    expect(findPhrase('传统', t, [])).toBe(true);
+  });
+});

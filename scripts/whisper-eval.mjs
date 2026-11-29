@@ -4,7 +4,8 @@ import { pipeline } from '@huggingface/transformers';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { skeleton, devanagariToGurmukhi } from '../src/scoring/indic.ts';
+import { skeleton, devanagariToGurmukhi, loadTraditionalMap, toSimplified } from '../src/scoring/indic.ts';
+await loadTraditionalMap();
 
 const [dir, language = 'punjabi', n = '12'] = process.argv.slice(2);
 const rows = fs.readFileSync(path.join(dir, 'test.tsv'), 'utf8').trim().split('\n').map((l) => l.split('\t'));
@@ -44,7 +45,7 @@ for (const size of sizes) for (const mode of modes) {
     const audio = pcm(path.join(dir, 'wav', findWav(r[1])));
     secs += audio.length / 16000;
     const out = await asr(audio, { language: mode, task: 'transcribe', chunk_length_s: 30 });
-    const text = mode === 'hindi' ? devanagariToGurmukhi(out.text) : out.text;
+    const text = mode === 'hindi' ? devanagariToGurmukhi(out.text) : mode === 'chinese' ? toSimplified(out.text) : out.text;
     const ref = norm(r[2]), hyp = norm(text);
     cer += lev([...ref], [...hyp]) / [...ref].length;
     rec += recall(r[2], text);

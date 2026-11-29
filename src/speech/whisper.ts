@@ -1,6 +1,13 @@
 import type { Lang, ModelPref } from '../state/settings';
 
-export const WHISPER_LANG: Record<Lang, string> = { en: 'english', zh: 'chinese', pa: 'punjabi' };
+import { devanagariToGurmukhi, loadTraditionalMap, toSimplified } from '../scoring/indic';
+
+/*
+ * Punjabi is decoded as Hindi and mapped Devanagari -> Gurmukhi. Measured on FLEURS pa_in
+ * (scripts/whisper-eval.mjs, 12 clips): whisper-small with language=punjabi romanises
+ * (word recall 0.3% vs Gurmukhi); as hindi + mapping: CER 41%, fuzzy word recall 52.5%.
+ */
+export const WHISPER_LANG: Record<Lang, string> = { en: 'english', zh: 'chinese', pa: 'hindi' };
 
 export const MODELS = {
   tiny: { id: 'onnx-community/whisper-tiny', size: '≈ 45 MB' },
@@ -67,9 +74,14 @@ class Whisper {
   async transcribe(audio: Float32Array, lang: Lang): Promise<Transcript> {
     if (!this.ready) throw new Error('Speech model not loaded');
     await this.ready;
+    if (lang === 'zh') await loadTraditionalMap();
+    const fix = (t: string) => (lang === 'pa' ? devanagariToGurmukhi(t) : lang === 'zh' ? toSimplified(t) : t);
     const id = ++this.seq;
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
+      this.pending.set(id, {
+        resolve: (t) => resolve({ text: fix(t.text), chunks: t.chunks.map((c) => ({ ...c, text: fix(c.text) })) }),
+        reject,
+      });
       // transfer the buffer: no copy, and the page no longer holds the audio
       this.worker!.postMessage({ type: 'transcribe', id, audio, language: WHISPER_LANG[lang] }, [audio.buffer]);
     });

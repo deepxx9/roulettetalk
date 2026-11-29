@@ -27,6 +27,12 @@ export default defineConfig({
         // Theme sound packs are cached on first use rather than precached.
         runtimeCaching: [
           {
+            // speech engine runtime: large, fetched on first use, then works offline
+            urlPattern: ({ url }) => url.pathname.endsWith('.wasm'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'speech-runtime', expiration: { maxEntries: 4 } },
+          },
+          {
             urlPattern: ({ url }) => url.pathname.includes('/themes/'),
             handler: 'CacheFirst',
             options: { cacheName: 'theme-assets', expiration: { maxEntries: 200 } },

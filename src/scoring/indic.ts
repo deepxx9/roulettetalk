@@ -85,3 +85,21 @@ export function skeleton(word: string): string {
   const body = s.slice(1).replace(/[aeiou]/g, '');
   return (first + body).replace(/(.)\1+/g, '$1');
 }
+
+/* ---------------- Chinese: fold Traditional to Simplified ---------------- */
+let ts: Map<string, string> | null = null;
+
+export async function loadTraditionalMap(): Promise<void> {
+  if (ts) return;
+  const data = (await import('./tsChars.ts')).default;
+  const chars = [...data];
+  ts = new Map();
+  for (let i = 0; i + 1 < chars.length; i += 2) ts.set(chars[i], chars[i + 1]);
+}
+
+export function toSimplified(s: string): string {
+  if (!ts) return s;
+  let out = '';
+  for (const ch of s) out += ts.get(ch) ?? ch;
+  return out;
+}
