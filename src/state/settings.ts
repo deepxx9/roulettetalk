@@ -30,6 +30,7 @@ export interface Settings {
   paceMax: number;
   autoStartSpeaking: boolean;
   showLiveTimer: boolean;
+  introCutscene: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -55,6 +56,7 @@ export const DEFAULT_SETTINGS: Settings = {
   paceMax: 160,
   autoStartSpeaking: true,
   showLiveTimer: true,
+  introCutscene: true,
 };
 
 interface SettingsStore extends Settings {

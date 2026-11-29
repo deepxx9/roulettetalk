@@ -8,10 +8,14 @@ import Ticket from './ui/Ticket';
 import Settings from './ui/Settings';
 import Friends from './ui/Friends';
 import JackpotOverlay from './ui/JackpotOverlay';
+import Intro from './ui/Intro';
 import Machine2D from './machine2d/Machine2D';
 import { controller } from './machine/controller';
 import { dealTicket, preloadModel, useSession } from './state/session';
 import { audioStarted, startAudio } from './audio/howlerEngine';
+
+/** A gesture has happened, so audio may start; set before the first pack finishes loading. */
+let gestured = false;
 
 function useFontsReady(families: string[]) {
   const [ready, setReady] = useState(false);
@@ -46,7 +50,7 @@ export default function App() {
   // Browsers only allow audio after a gesture. The first one also starts fetching the speech
   // model, so it's usually ready long before the first answer ends.
   useEffect(() => {
-    if (audioStarted) {
+    if (audioStarted || gestured) {
       startAudio(theme).catch((e) => console.warn('audio', e));
       return;
     }
@@ -54,12 +58,14 @@ export default function App() {
     const go = () => {
       if (started) return;
       started = true;
+      gestured = true;
       startAudio(theme).catch((e) => console.warn('audio', e));
       preloadModel().catch(() => undefined);
     };
-    window.addEventListener('pointerdown', go, { once: true });
-    window.addEventListener('keydown', go, { once: true });
-    return () => { window.removeEventListener('pointerdown', go); window.removeEventListener('keydown', go); };
+    // capture phase: the intro card stops its key events from bubbling, but they still count
+    window.addEventListener('pointerdown', go, { once: true, capture: true });
+    window.addEventListener('keydown', go, { once: true, capture: true });
+    return () => { window.removeEventListener('pointerdown', go, true); window.removeEventListener('keydown', go, true); };
   }, [theme]);
 
   useEffect(() => {
@@ -102,6 +108,7 @@ export default function App() {
         <Ticket />
       </main>
       <JackpotOverlay theme={theme} />
+      <Intro />
       <Settings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <Friends open={friendsOpen} onClose={() => setFriendsOpen(false)} />
     </div>

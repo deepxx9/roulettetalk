@@ -44,6 +44,10 @@ from `.env.example`. Apply `supabase/migrations/0001_init.sql` to your Supabase 
   2D machine and backdrop. A theme can also ship its own stylesheet for effects variables can't
   express (glows, blend modes). Two ship today: Cherry Pop (`chrome-classic/`) and Neon Midnight
   (`neon-midnight/`). To add one, copy a folder, change it, and register it in `src/themes/index.ts`.
+- `src/machine/intro.ts` and `src/ui/Intro.tsx`: the opening. An arcade title card ("press any
+  key") unlocks audio, then a GSAP cutscene drops the machine in with a squash, sweeps the bulbs
+  on, spells out the marquee letter by letter, whips the reels round and wiggles the lever.
+  Plays once per visit, skips on any tap or key, and is off under reduced motion.
 - `src/fx/`: the jackpot cut, a PixiJS scene where reel symbols, cards and confetti tumble past.
   Depth of field is faked with pre-softened textures, so it stays fast on phones.
 - `src/speech/`: Whisper in a Web Worker via Transformers.js. The model is picked by device

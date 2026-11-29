@@ -94,6 +94,13 @@ let loadId = 0;
 /** True once a pack has loaded after a user gesture; later theme changes swap packs straight away. */
 export let audioStarted = false;
 
+let markReady: () => void = () => undefined;
+const ready = new Promise<void>((r) => { markReady = r; });
+/** Resolves when the first sound pack is playable, or after `maxMs`, whichever is first. */
+export function whenAudioReady(maxMs = 900): Promise<void> {
+  return Promise.race([ready, new Promise<void>((r) => setTimeout(r, maxMs))]);
+}
+
 /** Called after the first user gesture (browsers block audio before that) and on theme change. */
 export async function startAudio(theme: ThemePack) {
   const id = ++loadId;
@@ -110,6 +117,7 @@ export async function startAudio(theme: ThemePack) {
   current.play('ambienceRoom', {});
   current.play('musicLounge', {});
   carry.forEach((l) => current?.play(l, {}));
+  markReady();
   unsubscribe?.();
   unsubscribe = useSettings.subscribe(() => {
     current?.refresh();

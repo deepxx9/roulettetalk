@@ -118,8 +118,8 @@ export default function Settings({ open, onClose }: { open: boolean; onClose: ()
           <span className="set-label" id="theme-label">Theme</span>
           <div className="set-row theme-pick" role="radiogroup" aria-labelledby="theme-label" onKeyDown={themeKeys}>
             {themes.map((t) => (
-              <button key={t.id} role="radio" aria-checked={t.id === s.theme} tabIndex={t.id === activeTheme ? 0 : -1}
-                className={`theme-card ${t.id === s.theme ? 'is-on' : ''}`}
+              <button key={t.id} role="radio" aria-checked={t.id === activeTheme} tabIndex={t.id === activeTheme ? 0 : -1}
+                className={`theme-card ${t.id === activeTheme ? 'is-on' : ''}`}
                 onClick={() => { sfx('uiClick'); s.set({ theme: t.id }); }}>
                 <span className="theme-swatch" aria-hidden>
                   {t.swatch.map((c, i) => <i key={i} style={{ background: c }} />)}
@@ -166,6 +166,7 @@ export default function Settings({ open, onClose }: { open: boolean; onClose: ()
           ]} />
           <Slider label="Motion intensity" value={s.motionIntensity} min={0.25} max={1.5} step={0.05} onChange={(v) => s.set({ motionIntensity: v })} format={(v) => `${Math.round(v * 100)}%`} />
           <Toggle label="Haptics" hint="Vibration on supported phones" checked={s.haptics} onChange={(v) => s.set({ haptics: v })} />
+          <Toggle label="Intro cutscene" hint="Plays once per visit. Skipped when reduced motion is on." checked={s.introCutscene} onChange={(v) => s.set({ introCutscene: v })} />
         </Group>
 
         <Group title="Listening">

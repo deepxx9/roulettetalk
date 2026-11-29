@@ -91,6 +91,7 @@ function useRigLoop(root: React.RefObject<HTMLDivElement | null>) {
             case 'tease': on = (Math.floor(t * 22) + i) % 2 === 0 ? 1 : 0; break;
             case 'win': on = Math.floor(t * 8) % 2 === i % 2 ? 1 : 0; break;
             case 'jackpot': on = Math.floor(t * 16) % 2 === 0 ? 1 : 0; break;
+            case 'sweep': on = ((i % (BULBS / 2)) + 0.5) / (BULBS / 2) <= rig.bulbSweep ? 1 : 0; break;
             default: on = 0;
           }
           b.dataset.on = on ? '1' : '0';
@@ -144,7 +145,10 @@ export default function Machine2D({ theme }: { theme: ThemePack }) {
             const k = i % (BULBS / 2);
             return <i key={i} className="m2-bulb" style={{ left: `${((k + 0.5) / (BULBS / 2)) * 100}%`, top: row ? 'calc(100% - 8px)' : '8px' }} />;
           })}
-          <h1 className="m2-title glitch" data-text={title}>{title}</h1>
+          <h1 className="m2-title glitch" data-text={title} aria-label={title}>
+            {/* one span per letter so the intro can pop them in one by one */}
+            {[...title].map((ch, i) => <span key={i} className="m2-ch" style={{ '--i': i } as React.CSSProperties} aria-hidden>{ch}</span>)}
+          </h1>
         </div>
         <div className="m2-body">
           <div className="m2-window">
