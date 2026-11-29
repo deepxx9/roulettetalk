@@ -14,7 +14,7 @@ export const chromeClassic: ThemePack = {
     reelPaper: '#f2e6cc',
     reelInk: '#231a14',
     bulbs: ['#ffd27a', '#ff9b4a'],
-    proportions: { width: 2.3, height: 2.25, depth: 1.45, radius: 0.36, marqueeHeight: 0.62 },
+    proportions: { width: 2.3, height: 2.3, depth: 1.5, radius: 0.5, marqueeHeight: 0.72 },
   },
   lettering: {
     display: '"Bagel Fat One", "Nunito Variable", sans-serif',
