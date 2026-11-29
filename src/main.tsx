@@ -9,6 +9,7 @@ import './styles/machine2d.css';
 import './styles/intro.css';
 import './styles/reveal.css';
 import './styles/achievements.css';
+import './styles/progress.css';
 
 const App = lazy(() => import('./App'));
 const SymbolSheet = lazy(() => import('./dev/SymbolSheet'));

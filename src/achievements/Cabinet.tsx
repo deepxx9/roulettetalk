@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import ProgressTab from '../progress/ProgressTab';
 import { useAchievements } from './store';
 import { ACHIEVEMENTS, dayKey, liveStreak } from './logic';
 import { Badge } from './Badge';
@@ -11,6 +12,8 @@ export default function Cabinet({ open, onClose }: { open: boolean; onClose: () 
   const streak = useAchievements((s) => s.streak);
   const spins = useAchievements((s) => s.spins);
   const rounds = useAchievements((s) => s.rounds);
+  const [tab, setTab] = useState<'trophies' | 'progress'>('trophies');
+  useEffect(() => { if (open) setTab('trophies'); }, [open]);
   useEffect(() => {
     if (!open) return;
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -23,11 +26,18 @@ export default function Cabinet({ open, onClose }: { open: boolean; onClose: () 
   const got = ACHIEVEMENTS.filter((a) => unlocked[a.id]).length;
   return (
     <div className="settings-scrim" onClick={onClose}>
-      <section className="settings cabinet" role="dialog" aria-modal="true" aria-label="Trophies" onClick={(e) => e.stopPropagation()}>
+      <section className="settings cabinet" role="dialog" aria-modal="true" aria-label="Trophies and progress" onClick={(e) => e.stopPropagation()}>
         <header className="settings-head">
-          <h2>Trophies</h2>
-          <button className="settings-close" onClick={() => { sfx('uiClose'); onClose(); }} aria-label="Close trophies"><CloseMark /></button>
+          <h2>{tab === 'trophies' ? 'Trophies' : 'Progress'}</h2>
+          <button className="settings-close" onClick={() => { sfx('uiClose'); onClose(); }} aria-label="Close"><CloseMark /></button>
         </header>
+        <div className="seg cabinet-tabs" role="group" aria-label="View">
+          {(['trophies', 'progress'] as const).map((t) => (
+            <button key={t} aria-pressed={tab === t} className={tab === t ? 'is-on' : ''}
+              onClick={() => { sfx('uiClick'); setTab(t); }}>{t === 'trophies' ? 'Trophies' : 'Progress'}</button>
+          ))}
+        </div>
+        {tab === 'progress' ? <ProgressTab /> : <>
 
         <div className={`streak ${days ? 'is-live' : ''}`}>
           <span className="streak-flame"><Badge glyph="flame" color={days ? '#ff9f43' : '#5b5470'} size={72} locked={!days} /></span>
@@ -55,6 +65,7 @@ export default function Cabinet({ open, onClose }: { open: boolean; onClose: () 
             );
           })}
         </ul>
+        </>}
       </section>
     </div>
   );

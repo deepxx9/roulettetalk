@@ -60,6 +60,10 @@ from `.env.example`. Apply `supabase/migrations/0001_init.sql` to your Supabase 
 - `src/achievements/`: 15 trophies with hand-drawn SVG medallions, a daily streak that follows
   the player's local midnight, unlock toasts that wait for cutscenes to finish, and a Trophies
   cabinet. The unlock rules are pure functions in `logic.ts` with unit tests.
+- `src/progress/`: the Progress tab in the Trophies panel. Every scored round is kept (the
+  newest 100) and summarised: headline tiles, a base-score trend line with a crosshair tooltip,
+  arrow-key reading and a table view, a meter per skill with its change against the ten rounds
+  before, and a "focus next" tip for the weakest skill. The summary maths in `stats.ts` is tested.
 - `src/content/`: 409 prompts in three languages and a topic lexicon of power words.
 - `supabase/`: schema, row-level security and server-side validation, with tests.
 
