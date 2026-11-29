@@ -6,6 +6,7 @@ import '@fontsource/noto-sans-gurmukhi/gurmukhi-500.css';
 import './styles/base.css';
 import './styles/ui.css';
 import './styles/machine2d.css';
+import './styles/casino.css';
 
 const App = lazy(() => import('./App'));
 const SymbolSheet = lazy(() => import('./dev/SymbolSheet'));

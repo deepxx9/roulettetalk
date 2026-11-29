@@ -20,6 +20,20 @@ export const FILLERS: Record<Lang, string[]> = {
   pa: ['ਮਤਲਬ', 'ਵੈਸੇ', 'ਅੱਛਾ', 'ਬੱਸ', 'ਹੈਂ', 'ਅੰ', 'ਹੂੰ', 'um', 'uh', 'like', 'you know', 'matlab', 'achha'],
 };
 
+/**
+ * Hedges: stacked ones make a speaker sound less sure than they are (Hosman, 1989;
+ * Blankenship and Holtgraves, 2005). Shown as a tip, never scored.
+ */
+export const HEDGES: Record<Lang, string[]> = {
+  en: ['i guess', 'maybe', 'perhaps', "i'm not sure", 'im not sure', 'sorry', "i don't know", 'i dont know', 'probably', 'i suppose', 'a little bit', 'kind of', 'sort of'],
+  zh: ['可能', '大概', '也许', '我不知道', '不好意思', '好像', '或许'],
+  pa: ['ਸ਼ਾਇਦ', 'ਪਤਾ ਨਹੀਂ', 'ਮਾਫ਼ ਕਰਨਾ', 'ਮਾਫ ਕਰਨਾ', 'ਲਗਭਗ', 'shayad', 'pata nahi'],
+};
+
+/** What the round's one Focus is about, so the next round can check it. */
+export type FocusKind = 'mic' | 'fillers' | 'power' | 'pause' | 'pace' | 'repeat' | 'topic' | 'time' | 'opposite' | 'hedge' | 'clean';
+export interface Tip { kind: FocusKind; text: string }
+
 export interface Pause { at: number; length: number }
 
 export interface ScoreInput {
@@ -51,8 +65,11 @@ export interface ScoreResult {
     keywordsHit: string[]; keywordsMissed: string[];
     powerUsed: PowerWord[]; powerUnused: PowerWord[];
     repeated: { word: string; count: number } | null;
+    hedges: { word: string; count: number }[]; hedgeCount: number;
   };
   tips: string[];
+  /** The single most useful thing to fix next round (rule: one Focus per round). */
+  focus: Tip | null;
 }
 
 /* ---------------- text helpers ---------------- */
@@ -147,7 +164,14 @@ export function powerWordUsed(pw: PowerWord, text: string, tokens: string[]): bo
 }
 
 function countFillers(text: string, tokens: string[], lang: Lang) {
-  const list = FILLERS[lang];
+  const counts = countList(FILLERS[lang], text, tokens);
+  // "like" as a verb ("I like tea") is common; only count it when it clusters.
+  const like = counts.find((x) => x.word === 'like');
+  if (like) like.count = Math.max(0, like.count - 1);
+  return counts.filter((c) => c.count > 0).sort((a, b) => b.count - a.count);
+}
+
+function countList(list: string[], text: string, tokens: string[]) {
   const norm = ' ' + tokens.map(normalize).join(' ') + ' ';
   const flat = normalize(text).replace(/\s/g, '');
   const counts: { word: string; count: number }[] = [];
@@ -163,10 +187,7 @@ function countFillers(text: string, tokens: string[], lang: Lang) {
     }
     if (c) counts.push({ word: f, count: c });
   }
-  // "like" as a verb ("I like tea") is common; only count it when it clusters.
-  const like = counts.find((x) => x.word === 'like');
-  if (like) like.count = Math.max(0, like.count - 1);
-  return counts.filter((c) => c.count > 0).sort((a, b) => b.count - a.count);
+  return counts.sort((a, b) => b.count - a.count);
 }
 
 /** Moving-average type-token ratio, robust to answer length. */
@@ -244,47 +265,90 @@ export function score(input: ScoreInput): ScoreResult {
   content.filter((t) => !STOP[lang].has(t) && t.length > 1).forEach((t) => freq.set(t, (freq.get(t) ?? 0) + 1));
   let repeated: { word: string; count: number } | null = null;
   freq.forEach((count, word) => { if (count >= 4 && (!repeated || count > repeated.count)) repeated = { word, count }; });
+  const hedges = countList(HEDGES[lang], transcript, tokens);
+  const hedgeCount = hedges.reduce((a, h) => a + h.count, 0);
   const longestPause = input.pauses.reduce<Pause | null>((a, p) => (!a || p.length > a.length ? p : a), null);
 
   const stats = {
     words, wpm: Math.round(wpm), unique: new Set(content).size, mattr: m,
     fillers, fillerCount, longestPause, longPauses: longPauses.length,
-    keywordsHit, keywordsMissed, powerUsed, powerUnused, repeated,
+    keywordsHit, keywordsMissed, powerUsed, powerUnused, repeated, hedges, hedgeCount,
   };
-  return { F, L, C, V, P, base, mTier, mLevel, total: Math.round(total), doubled, stats, tips: tips(input, stats, [lo, hi]) };
+  const ranked = tips(input, stats, [lo, hi]);
+  return {
+    F, L, C, V, P, base, mTier, mLevel, total: Math.round(total), doubled, stats,
+    tips: ranked.map((t) => t.text), focus: ranked[0] ?? null,
+  };
 }
 
 /* ---------------- algorithmic tips ---------------- */
 
-function tips(input: ScoreInput, s: ScoreResult['stats'], [lo, hi]: [number, number]): string[] {
-  const out: { w: number; t: string }[] = [];
+function tips(input: ScoreInput, s: ScoreResult['stats'], [lo, hi]: [number, number]): Tip[] {
+  const out: { w: number; kind: FocusKind; text: string }[] = [];
+  const add = (w: number, kind: FocusKind, text: string) => out.push({ w, kind, text });
   const unit = input.lang === 'zh' ? 'words/min' : 'wpm';
   if (s.words < 3) {
-    out.push({ w: 100, t: 'We barely heard you. Check the mic, then try speaking a little louder and closer.' });
-    return out.map((o) => o.t);
+    return [{ kind: 'mic', text: 'We barely heard you. Check the mic, then try speaking a little louder and closer.' }];
   }
   const top = s.fillers[0];
-  if (top && top.count >= 3) out.push({ w: 10 + top.count, t: `You said “${top.word}” ${top.count} times. Try a short silent pause instead.` });
-  else if (input.twist === 'noFiller' && s.fillerCount > 0) out.push({ w: 30, t: `${s.fillerCount} filler word${s.fillerCount > 1 ? 's' : ''} slipped in on a no-filler round. Slow down a touch and let pauses do the work.` });
+  if (top && top.count >= 3) add(10 + top.count, 'fillers', `You said “${top.word}” ${top.count} times. Try a short silent pause instead.`);
+  else if (input.twist === 'noFiller' && s.fillerCount > 0) add(30, 'fillers', `${s.fillerCount} filler word${s.fillerCount > 1 ? 's' : ''} slipped in on a no-filler round. Slow down a touch and let pauses do the work.`);
   for (const pw of s.powerUnused.slice(0, 2)) {
-    out.push({ w: 12, t: `You never used ${pw.script}${pw.translit ? ` (${pw.translit})` : ''}. It means “${pw.meaning}”. Work it into your opening line next time.` });
+    add(12, 'power', `You never used ${pw.script}${pw.translit ? ` (${pw.translit})` : ''}. It means “${pw.meaning}”. Work it into your opening line next time.`);
   }
   if (s.longestPause && s.longestPause.length >= 2) {
-    out.push({ w: 8 + s.longestPause.length * 2, t: `You paused ${Math.round(s.longestPause.length)} s at ${fmtTime(s.longestPause.at)}. When you lose the thread, restate your last point to buy time.` });
+    add(8 + s.longestPause.length * 2, 'pause', `You paused ${Math.round(s.longestPause.length)} s at ${fmtTime(s.longestPause.at)}. When you lose the thread, restate your last point to buy time.`);
   }
-  if (s.wpm > hi + 10) out.push({ w: 9 + (s.wpm - hi) / 10, t: `Pace was ${s.wpm} ${unit}; aim for ${lo}–${hi}. Breathe at each full stop.` });
-  else if (s.wpm < lo - 15) out.push({ w: 9 + (lo - s.wpm) / 10, t: `Pace was ${s.wpm} ${unit}; aim for ${lo}–${hi}. Plan your next sentence while you finish this one.` });
-  if (s.repeated) out.push({ w: 7 + s.repeated.count, t: `You used “${s.repeated.word}” ${s.repeated.count} times. Swap in a more precise word for at least two of them.` });
+  if (s.wpm > hi + 10) add(9 + (s.wpm - hi) / 10, 'pace', `Pace was ${s.wpm} ${unit}; aim for ${lo}–${hi}. Breathe at each full stop.`);
+  else if (s.wpm < lo - 15) add(9 + (lo - s.wpm) / 10, 'pace', `Pace was ${s.wpm} ${unit}; aim for ${lo}–${hi}. Plan your next sentence while you finish this one.`);
+  if (s.repeated) add(7 + s.repeated.count, 'repeat', `You used “${s.repeated.word}” ${s.repeated.count} times. Swap in a more precise word for at least two of them.`);
   if (s.keywordsMissed.length === input.keywords.length && input.keywords.length) {
-    out.push({ w: 11, t: `You drifted off topic. Words like “${input.keywords.slice(0, 2).join('”, “')}” never came up.` });
+    add(11, 'topic', `You drifted off topic. Words like “${input.keywords.slice(0, 2).join('”, “')}” never came up.`);
   }
   if (input.spoken < input.allotted * 0.7) {
-    out.push({ w: 10, t: `You stopped at ${fmtTime(input.spoken)} of ${fmtTime(input.allotted)}. Add an example or a story to fill the time.` });
+    add(10, 'time', `You stopped at ${fmtTime(input.spoken)} of ${fmtTime(input.allotted)}. Add an example or a story to fill the time.`);
+  }
+  if (s.hedgeCount >= 3) {
+    const h = s.hedges[0];
+    add(7 + s.hedgeCount, 'hedge', `${s.hedgeCount} hedges (“${h.word}” the most). One is honest; a pile sounds unsure. Say your point plainly, then add the doubt once.`);
   }
   if (input.twist === 'opposite') {
     const markers: Record<Lang, RegExp> = { en: /\b(however|but|although|on the other hand|disagree)\b/i, zh: /但是|然而|虽然|不过|反对/, pa: /ਪਰ|ਹਾਲਾਂਕਿ|ਅਸਹਿਮਤ/ };
-    if (!markers[input.lang].test(input.transcript)) out.push({ w: 6, t: 'Arguing the opposite works best when you name the usual view first, then turn it around with “but” or “however”.' });
+    if (!markers[input.lang].test(input.transcript)) add(6, 'opposite', 'Arguing the opposite works best when you name the usual view first, then turn it around with “but” or “however”.');
   }
-  if (!out.length) out.push({ w: 1, t: 'Clean round. Next time, open with a one-line answer and spend the rest backing it up.' });
-  return out.sort((a, b) => b.w - a.w).slice(0, 5).map((o) => o.t);
+  if (!out.length) add(1, 'clean', 'Clean round. Next time, open with a one-line answer and spend the rest backing it up.');
+  return out.sort((a, b) => b.w - a.w).slice(0, 5).map(({ kind, text }) => ({ kind, text }));
 }
+
+/** Did this round beat the Focus set by the previous one? null when it can't be judged. */
+export function focusMet(kind: FocusKind, r: ScoreResult, input: Pick<ScoreInput, 'spoken' | 'allotted' | 'pace' | 'lang'>): boolean | null {
+  const s = r.stats;
+  if (s.words < 3) return false;
+  const [lo, hi] = input.pace ?? PACE[input.lang];
+  switch (kind) {
+    case 'fillers': return s.fillerCount <= 2;
+    case 'power': return s.powerUsed.length >= 1;
+    case 'pause': return s.longPauses === 0;
+    case 'pace': return s.wpm >= lo - 15 && s.wpm <= hi + 10;
+    case 'repeat': return !s.repeated;
+    case 'topic': return s.keywordsHit.length > 0;
+    case 'time': return input.spoken >= input.allotted * 0.7;
+    case 'hedge': return s.hedgeCount < 3;
+    case 'mic': return s.words >= 3;
+    default: return null;
+  }
+}
+
+export const FOCUS_LABEL: Record<FocusKind, string> = {
+  mic: 'Be heard: closer to the mic',
+  fillers: 'Two fillers or fewer',
+  power: 'Use at least one power word',
+  pause: 'No stalls over 2 seconds',
+  pace: 'Stay in the pace band',
+  repeat: 'Vary your words',
+  topic: 'Stay on topic',
+  time: 'Use at least 70% of the time',
+  opposite: 'Name the usual view, then flip it',
+  hedge: 'Fewer than 3 hedges',
+  clean: 'Open with a one-line answer',
+};
