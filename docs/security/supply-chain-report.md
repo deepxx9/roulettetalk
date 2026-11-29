@@ -175,6 +175,6 @@ third-party host contacted at runtime is `huggingface.co` (and its CDN), for Whi
 weights, fetched once and cached.
 
 **Version age policy.** Every direct dependency was pinned to the newest release that was at
-least two weeks old at install time (2026-11-29). `typescript` 7.0.2 and `onnxruntime-web`
-(pinned by Transformers.js to a dated dev build) are the two exceptions worth re-checking on
-the next upgrade.
+least two weeks old at install time (2026-11-29). `onnxruntime-web` is the exception: it is a
+transitive dependency that Transformers.js pins to a dated dev build, and it is worth re-checking
+on the next upgrade.
