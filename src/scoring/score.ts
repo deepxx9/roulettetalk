@@ -288,3 +288,26 @@ function tips(input: ScoreInput, s: ScoreResult['stats'], [lo, hi]: [number, num
   if (!out.length) out.push({ w: 1, t: 'Clean round. Next time, open with a one-line answer and spend the rest backing it up.' });
   return out.sort((a, b) => b.w - a.w).slice(0, 5).map((o) => o.t);
 }
+
+/* ---------------- grade ---------------- */
+
+export type Grade = 'S' | 'A' | 'B' | 'C' | 'D' | 'BUST';
+
+/** Letter grade from the base score (0..100, before multipliers), so harder spins don't inflate it. */
+export function gradeFor(base: number, doubled: ScoreResult['doubled'] = null): Grade {
+  if (doubled === 'lost') return 'BUST';
+  if (base >= 85) return 'S';
+  if (base >= 70) return 'A';
+  if (base >= 55) return 'B';
+  if (base >= 40) return 'C';
+  return 'D';
+}
+
+export const GRADE_CAPTION: Record<Grade, string> = {
+  S: 'Silver tongue',
+  A: 'Smooth talker',
+  B: 'Solid round',
+  C: 'Getting there',
+  D: 'Warm-up round',
+  BUST: 'Bust! Double or nothing took it',
+};

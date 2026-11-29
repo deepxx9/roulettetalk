@@ -9,6 +9,7 @@ import Settings from './ui/Settings';
 import Friends from './ui/Friends';
 import JackpotOverlay from './ui/JackpotOverlay';
 import Intro from './ui/Intro';
+import ScoreReveal from './ui/ScoreReveal';
 import Machine2D from './machine2d/Machine2D';
 import { controller } from './machine/controller';
 import { dealTicket, preloadModel, useSession } from './state/session';
@@ -109,6 +110,7 @@ export default function App() {
       </main>
       <JackpotOverlay theme={theme} />
       <Intro />
+      <ScoreReveal />
       <Settings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <Friends open={friendsOpen} onClose={() => setFriendsOpen(false)} />
     </div>

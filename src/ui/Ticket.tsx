@@ -3,7 +3,7 @@ import { useSession, beginRound, finishSpeaking, cancelRound, closeReview, micLe
 import { useGame } from '../state/game';
 import { useSettings, useReducedMotion, type Lang } from '../state/settings';
 import { LABELS, TIER_MULTIPLIER } from '../game/reels';
-import { LEVEL_MULTIPLIER } from '../scoring/score';
+import { gradeFor, GRADE_CAPTION, LEVEL_MULTIPLIER } from '../scoring/score';
 import { leverInput } from '../machine/leverInput';
 import { sfx } from '../audio/sfx';
 import { CloseMark, MicMark } from './icons';
@@ -112,9 +112,12 @@ function Review() {
   const r = useSession((s) => s.result)!;
   const transcript = useSession((s) => s.transcript);
   const reduced = useReducedMotion();
+  const grade = gradeFor(r.base, r.doubled);
+  const revealing = useSession((s) => s.revealing);
   const [shown, setShown] = useState(reduced ? r.total : 0);
   useEffect(() => {
-    if (reduced) return;
+    if (reduced) { setShown(r.total); return; }
+    if (revealing) return; // count up once the cutscene steps aside
     const t0 = performance.now();
     let raf = 0;
     const step = (t: number) => {
@@ -124,10 +127,11 @@ function Review() {
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [r.total, reduced]);
+  }, [r.total, reduced, revealing]);
   return (
     <div className="review">
       <div className="review-head">
+        <span className={`review-grade grade-${grade}`} title={GRADE_CAPTION[grade]}>{grade}</span>
         <span className="review-score">{shown}</span>
         <span className="review-sum">
           {Math.round(r.base)} × {r.mTier} tier × {r.mLevel} level{r.doubled === 'won' ? ' × 2' : ''}

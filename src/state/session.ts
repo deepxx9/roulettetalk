@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { Prompt, PowerWord } from '../content/types';
 import type { Lang } from './settings';
-import { useSettings } from './settings';
+import { useSettings, reducedMotionNow } from './settings';
 import { useGame } from './game';
 import { getLexicon, pickPrompt, powerWordsFor, promptLang } from '../content';
 import { cryptoRandom } from '../game/rng';
@@ -26,11 +26,13 @@ interface SessionStore {
   error: string;
   recent: string[];
   daily: boolean;
+  /** The score cutscene is covering the ticket; the ticket holds its own count-up until it ends. */
+  revealing: boolean;
 }
 
 export const useSession = create<SessionStore>()(() => ({
   step: null, prompt: null, shownLang: 'en', powerWords: [], countdown: 0, model: whisper.status,
-  transcript: '', result: null, error: '', recent: [], daily: false,
+  transcript: '', result: null, error: '', recent: [], daily: false, revealing: false,
 }));
 
 const rnd = cryptoRandom();
@@ -155,8 +157,11 @@ export async function finishSpeaking() {
       }).catch((e) => console.warn('submit', e)).finally(() => set({ daily: false }));
     }
     useGame.getState().setPhase('review');
-    sfx('scoreReveal');
-    if (res.total > 0) sfx('coinSpill', { volume: Math.min(1, 0.4 + res.total / 400) });
+    // with motion on, the score cutscene (ui/ScoreReveal) plays these in time with its own beats
+    if (reducedMotionNow()) {
+      sfx('scoreReveal');
+      if (res.total > 0) sfx('coinSpill', { volume: Math.min(1, 0.4 + res.total / 400) });
+    }
   } catch (e) {
     set({ step: 'error', error: `Couldn't listen back: ${(e as Error).message}. Check your connection (the first download is about ${whisperSize()}), then try again.` });
   }
@@ -184,3 +189,5 @@ function whisperSize() {
 export function retryModel() {
   preloadModel().catch(() => undefined);
 }
+
+if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as { __session: typeof useSession }).__session = useSession;

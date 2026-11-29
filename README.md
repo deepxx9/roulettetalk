@@ -53,7 +53,9 @@ from `.env.example`. Apply `supabase/migrations/0001_init.sql` to your Supabase 
 - `src/speech/`: Whisper in a Web Worker via Transformers.js. The model is picked by device
   (tiny, base or small), downloaded once and cached. Audio never leaves the device.
 - `src/scoring/`: `S = 100 (0.25F + 0.20L + 0.25C + 0.15V + 0.15P) · m_tier · m_level`, plus
-  algorithmic tips. Chinese words are counted with `Intl.Segmenter`.
+  algorithmic tips and a letter grade (S to D from the base score, BUST on a lost double).
+  `src/ui/ScoreReveal.tsx` plays the score cutscene: odometer wheels roll up the total, the
+  multipliers cascade in and the grade stamp slams down with shockwaves. Chinese words are counted with `Intl.Segmenter`.
 - `src/content/`: 409 prompts in three languages and a topic lexicon of power words.
 - `supabase/`: schema, row-level security and server-side validation, with tests.
 
