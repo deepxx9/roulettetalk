@@ -44,4 +44,4 @@ const events: Partial<Record<SoundId, SoundEvent>> = {
   musicLounge: { bus: 'music', loop: true, layers: [{ src: 'music-lounge', volume: 0.55 }] },
 };
 
-export default { base: '/themes/chrome-classic/sfx/', events };
+export default { base: `${import.meta.env.BASE_URL}themes/chrome-classic/sfx/`, events };
