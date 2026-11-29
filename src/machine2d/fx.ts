@@ -4,7 +4,7 @@ import { reducedMotionNow, useSettings } from '../state/settings';
  * Cartoon effects layered on the 2D machine: RGB-split glitches, impact sparks on reel stops,
  * and confetti. Everything is skipped under reduced motion.
  */
-const COLORS = ['#ffd23f', '#ff4f6d', '#23c9b6', '#fff4dc', '#b388ff'];
+let COLORS = ['#ffd23f', '#ff4f6d', '#23c9b6', '#fff4dc', '#b388ff'];
 
 let root: HTMLElement | null = null;
 
@@ -17,6 +17,11 @@ function layer(): HTMLElement | null {
 }
 
 export const fx = {
+  /** Sparks and confetti follow the active theme. */
+  palette(colors: string[]) {
+    if (colors.length) COLORS = colors;
+  },
+
   attach(el: HTMLElement) {
     root = el;
     // an idle flicker every so often keeps the sign alive

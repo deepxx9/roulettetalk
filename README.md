@@ -39,9 +39,11 @@ from `.env.example`. Apply `supabase/migrations/0001_init.sql` to your Supabase 
   confetti. `src/machine/controller.ts` choreographs a pull (squash, wobble, reel stops with
   overshoot, last-reel tease and near miss). GSAP writes to a shared `rig` object and the
   render loop reads it, so animation never re-renders React.
-- `src/themes/`: a theme is a whole asset pack: machine proportions and materials, reel symbol
-  painters, chips, cards, backdrop, particles, lettering and a lazily loaded sound map. To add
-  one, copy `chrome-classic/`, change it, and register it in `src/themes/index.ts`.
+- `src/themes/`: a theme is a whole asset pack: reel symbol painters, chips, cards, particles,
+  lettering, a lazily loaded sound map and a `skin` of `--m-*` CSS variables that repaints the
+  2D machine and backdrop. A theme can also ship its own stylesheet for effects variables can't
+  express (glows, blend modes). Two ship today: Cherry Pop (`chrome-classic/`) and Neon Midnight
+  (`neon-midnight/`). To add one, copy a folder, change it, and register it in `src/themes/index.ts`.
 - `src/fx/`: the jackpot cut, a PixiJS scene where reel symbols, cards and confetti tumble past.
   Depth of field is faked with pre-softened textures, so it stays fast on phones.
 - `src/speech/`: Whisper in a Web Worker via Transformers.js. The model is picked by device

@@ -11,7 +11,7 @@ import JackpotOverlay from './ui/JackpotOverlay';
 import Machine2D from './machine2d/Machine2D';
 import { controller } from './machine/controller';
 import { dealTicket, preloadModel, useSession } from './state/session';
-import { startAudio } from './audio/howlerEngine';
+import { audioStarted, startAudio } from './audio/howlerEngine';
 
 function useFontsReady(families: string[]) {
   const [ready, setReady] = useState(false);
@@ -32,6 +32,12 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
 
+  // the page behind the stage (overscroll, safe areas) matches the theme backdrop
+  useEffect(() => {
+    document.body.style.backgroundColor = theme.skin['--m-bg'] ?? '';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.skin['--m-bg'] ?? '#3a1670');
+  }, [theme]);
+
   useEffect(() => {
     const off = controller.onResult((r) => { dealTicket(r); });
     return () => { off(); };
@@ -40,6 +46,10 @@ export default function App() {
   // Browsers only allow audio after a gesture. The first one also starts fetching the speech
   // model, so it's usually ready long before the first answer ends.
   useEffect(() => {
+    if (audioStarted) {
+      startAudio(theme).catch((e) => console.warn('audio', e));
+      return;
+    }
     let started = false;
     const go = () => {
       if (started) return;
@@ -77,7 +87,8 @@ export default function App() {
 
   const showTicket = !!step && phase !== 'spinning' && phase !== 'jackpot';
   return (
-    <div className={`stage phase-${phase} ${showTicket ? 'has-ticket' : ''}`} data-theme={theme.id} data-reduced={reduced}>
+    <div className={`stage phase-${phase} ${showTicket ? 'has-ticket' : ''}`} data-theme={theme.id} data-reduced={reduced}
+      style={theme.skin as React.CSSProperties}>
       <Hud onSettings={() => setSettingsOpen(true)} onFriends={() => setFriendsOpen(true)} />
       <main className="layout">
         <section className="machine-col" aria-label="Slot machine">

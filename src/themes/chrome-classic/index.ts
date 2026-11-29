@@ -3,8 +3,8 @@ import { chromeClassicSymbols } from './symbols';
 
 export const chromeClassic: ThemePack = {
   id: 'chrome-classic',
-  name: 'Chrome Classic',
-  blurb: 'Polished chrome, black enamel and a warm amber marquee.',
+  name: 'Cherry Pop',
+  blurb: 'The original: cherry-red enamel, a sunny marquee and a teal ball lever.',
   machine: {
     body: { color: '#d9dcdf', metalness: 1, roughness: 0.16 },
     face: { color: '#0d0b0a', metalness: 0.1, roughness: 0.32, clearcoat: 1 },
@@ -31,7 +31,10 @@ export const chromeClassic: ThemePack = {
     { id: 'white', base: '#f3ede2', insert: '#c81f2c', ink: '#5e5148' },
   ],
   cards: { back: '#b51d29', backTrim: '#f3ede2', face: '#fbf6ec', red: '#c81f2c', black: '#1b1512' },
-  particles: { confetti: ['#c81f2c', '#11807f', '#f3ede2', '#e9b23b'], sparkle: '#fff2c9' },
+  particles: { confetti: ['#ffd23f', '#ff4f6d', '#23c9b6', '#fff4dc', '#b388ff'], sparkle: '#fff2c9' },
   sounds: () => import('./sounds').then((m) => m.default),
   ui: { panel: '#16120f', panelInk: '#f3e9d8', felt: '#0f4f4c', accent: '#ffb47a', accentInk: '#3a1606', danger: '#e0473f' },
+  // the stylesheet defaults are this theme, so the skin stays empty
+  skin: {},
+  swatch: ['#ff4f6d', '#ffd23f', '#23c9b6'],
 };

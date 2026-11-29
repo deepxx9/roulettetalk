@@ -89,6 +89,20 @@ export default function Settings({ open, onClose }: { open: boolean; onClose: ()
     return () => window.removeEventListener('keydown', esc);
   }, [open, onClose]);
   if (!open) return null;
+  const themes = Object.values(THEMES);
+  const activeTheme = THEMES[s.theme] ? s.theme : themes[0].id;
+  // radio pattern: arrow keys move the selection and focus between theme cards
+  const themeKeys = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const group = e.currentTarget;
+    const i = themes.findIndex((t) => t.id === activeTheme);
+    const next = themes[(i + step + themes.length) % themes.length];
+    sfx('uiClick');
+    s.set({ theme: next.id });
+    requestAnimationFrame(() => group.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus());
+  };
   const pct = (v: number) => `${Math.round(v * 100)}`;
   const totalW = s.difficultyWeights.reduce((a, b) => a + b, 0) || 1;
 
@@ -101,7 +115,20 @@ export default function Settings({ open, onClose }: { open: boolean; onClose: ()
         </header>
 
         <Group title="Machine">
-          <Choice label="Theme" value={s.theme} options={Object.values(THEMES).map((t) => ({ v: t.id, label: t.name }))} onChange={(v) => s.set({ theme: v })} />
+          <span className="set-label" id="theme-label">Theme</span>
+          <div className="set-row theme-pick" role="radiogroup" aria-labelledby="theme-label" onKeyDown={themeKeys}>
+            {themes.map((t) => (
+              <button key={t.id} role="radio" aria-checked={t.id === s.theme} tabIndex={t.id === activeTheme ? 0 : -1}
+                className={`theme-card ${t.id === s.theme ? 'is-on' : ''}`}
+                onClick={() => { sfx('uiClick'); s.set({ theme: t.id }); }}>
+                <span className="theme-swatch" aria-hidden>
+                  {t.swatch.map((c, i) => <i key={i} style={{ background: c }} />)}
+                </span>
+                <span className="theme-name">{t.name}</span>
+                <small className="theme-blurb">{t.blurb}</small>
+              </button>
+            ))}
+          </div>
         </Group>
 
         <Group title="Odds">

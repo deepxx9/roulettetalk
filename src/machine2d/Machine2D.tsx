@@ -131,6 +131,7 @@ export default function Machine2D({ theme }: { theme: ThemePack }) {
   const root = useRef<HTMLDivElement>(null);
   useRigLoop(root);
   useEffect(() => fx.attach(root.current!), []);
+  useEffect(() => fx.palette(theme.particles.confetti), [theme]);
   const title = theme.lettering.marqueeText;
   return (
     <div className="m2" ref={root} data-faces={FACES}>
