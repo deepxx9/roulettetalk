@@ -8,32 +8,46 @@ import { rig } from './rig';
 
 const FOV = 26;
 
-function Rig({ compact }: { compact: boolean }) {
+export type Focus = 'full' | 'left' | 'top';
+
+function Rig({ focus }: { focus: Focus }) {
   const { camera, size } = useThree();
   const look = useRef(new THREE.Vector3());
   const t0 = useRef(0);
+  const f = useRef({ shiftX: 0, shiftY: 0, room: 1 });
   useEffect(() => {
     (camera as THREE.PerspectiveCamera).fov = FOV;
     camera.updateProjectionMatrix();
   }, [camera]);
-  useFrame(({ clock, pointer }) => {
+  useFrame(({ clock, pointer }, dt) => {
+    // Where the machine should sit: the whole screen, the space left of the ticket, or the strip above it.
+    const want = focus === 'left' ? { shiftX: 0.2, shiftY: 0, room: 0.6 } : focus === 'top' ? { shiftX: 0, shiftY: 0.31, room: 0.36 } : { shiftX: 0, shiftY: 0, room: 1 };
+    const k = 1 - Math.exp(-dt * 5);
+    f.current.shiftX += (want.shiftX - f.current.shiftX) * k;
+    f.current.shiftY += (want.shiftY - f.current.shiftY) * k;
+    f.current.room += (want.room - f.current.room) * k;
+    const cam = camera as THREE.PerspectiveCamera;
+    cam.setViewOffset(size.width, size.height, f.current.shiftX * size.width, f.current.shiftY * size.height, size.width, size.height);
     const aspect = size.width / size.height;
     const half = THREE.MathUtils.degToRad(FOV / 2);
-    // fit the cabinet plus lever: ~3.4 wide, ~3.9 tall
-    const needH = 4.1 / 2 / Math.tan(half);
-    const needW = 3.6 / 2 / (Math.tan(half) * aspect);
-    let dist = Math.max(needH, needW) * (compact ? 0.98 : 1.0);
+    // fit the cabinet plus lever (~3.6 wide, ~4.1 tall) into the room we have
+    const roomW = focus === 'left' ? f.current.room : 1;
+    const roomH = focus === 'top' ? f.current.room : 1;
+    const needH = 4.7 / 2 / (Math.tan(half) * roomH);
+    const needW = 3.8 / 2 / (Math.tan(half) * aspect * roomW);
+    let dist = Math.max(needH, needW) * (focus === 'left' ? 1.06 : 1);
     dist *= 1 - rig.camPush * 0.16;
     const t = clock.elapsedTime;
     t0.current = t;
     // a slow idle drift and a little parallax from the pointer make it feel like a real object
     const px = pointer.x * 0.25 + Math.sin(t * 0.25) * 0.08;
     const py = pointer.y * 0.15;
-    const target = new THREE.Vector3(0.12, 1.85 + rig.camPush * 0.1, 0);
+    const target = new THREE.Vector3(0.12, 1.72 + rig.camPush * 0.1, 0);
     const pos = new THREE.Vector3(1.15 + px, 2.25 + py + rig.camPush * -0.15, dist);
-    camera.position.lerp(pos, 0.08);
-    look.current.lerp(target, 0.1);
+    camera.position.lerp(pos, 1 - Math.exp(-dt * 4));
+    look.current.lerp(target, 1 - Math.exp(-dt * 5));
     camera.lookAt(look.current);
+    if (import.meta.env.DEV) (window as unknown as { __cam: unknown }).__cam = { z: camera.position.z, y: camera.position.y, focus, w: size.width, h: size.height, dist };
   });
   return null;
 }
@@ -53,7 +67,7 @@ function Studio() {
   );
 }
 
-export default function Scene({ theme, compact }: { theme: ThemePack; compact: boolean }) {
+export default function Scene({ theme, focus = "full" }: { theme: ThemePack; compact?: boolean; focus?: Focus }) {
   return (
     <Canvas
       dpr={[1, 2]}
@@ -69,7 +83,7 @@ export default function Scene({ theme, compact }: { theme: ThemePack; compact: b
         <ambientLight intensity={0.15} />
         <directionalLight position={[3, 6, 5]} intensity={1.1} color="#fff1e0" />
         <Machine theme={theme} onPull={() => {}} />
-        <Rig compact={compact} />
+        <Rig focus={focus} />
       </Suspense>
     </Canvas>
   );

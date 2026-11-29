@@ -9,7 +9,7 @@ import Settings from './ui/Settings';
 import Friends from './ui/Friends';
 import JackpotOverlay from './ui/JackpotOverlay';
 import { controller } from './machine/controller';
-import { dealTicket } from './state/session';
+import { dealTicket, useSession } from './state/session';
 import { startAudio } from './audio/howlerEngine';
 
 const Scene = lazy(() => import('./machine/Scene'));
@@ -42,6 +42,7 @@ export default function App() {
   const compact = useCompact();
   const phase = useGame((s) => s.phase);
   const reduced = useReducedMotion();
+  const ticketOpen = useSession((s) => s.step !== null) && (phase !== 'spinning' && phase !== 'jackpot');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
 
@@ -86,7 +87,7 @@ export default function App() {
   return (
     <div className={`stage phase-${phase}`} data-theme={theme.id} data-reduced={reduced}>
       <div className="backdrop" aria-hidden />
-      <div className="scene">{fonts && <Suspense fallback={null}><Scene theme={theme} compact={compact} /></Suspense>}</div>
+      <div className="scene">{fonts && <Suspense fallback={null}><Scene theme={theme} compact={compact} focus={ticketOpen ? (compact ? 'top' : 'left') : 'full'} /></Suspense>}</div>
       <div className="grain" aria-hidden />
       <button className="sr-pull" onClick={() => leverInput.autoPull()}>Pull the lever</button>
       <Hud onSettings={() => setSettingsOpen(true)} onFriends={() => setFriendsOpen(true)} />

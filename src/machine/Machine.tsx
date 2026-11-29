@@ -187,7 +187,8 @@ export default function Machine({ theme, onPull }: { theme: ThemePack; onPull: (
   const reelW = 0.4;
   const gap = 0.035;
   const reelZ = faceZ + frameDepth + 0.04 - REEL_RADIUS - 0.04;
-  const reelXs = [0, 1, 2, 3].map((i) => (i - 1.5) * (reelW + gap));
+  // stable identity: Plates builds its canvases from this array
+  const reelXs = useMemo(() => [0, 1, 2, 3].map((i) => (i - 1.5) * (reelW + gap)), []);
 
   const group = useRef<THREE.Group>(null);
   const squashGroup = useRef<THREE.Group>(null);

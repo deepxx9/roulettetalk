@@ -47,12 +47,14 @@ export default function Plates({ theme, xs, y, z, width }: { theme: ThemePack; x
         t.anisotropy = 4;
         return { c, t, front: new THREE.MeshBasicMaterial({ map: t, toneMapped: false }) };
       }),
-    [xs],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [xs.join(',')],
   );
   const back = useMemo(() => new THREE.MeshStandardMaterial({ color: '#1a1513', roughness: 0.35, metalness: 0.2 }), []);
   const lastText = useRef<string[]>(['', '', '', '']);
 
   useEffect(() => {
+    lastText.current = ['', '', '', ''];
     plates.forEach((p, i) => {
       const text = result ? label(i as ReelId, resultValue(result, i as ReelId)) : '';
       if (text === lastText.current[i] && text) return;

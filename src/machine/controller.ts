@@ -221,3 +221,5 @@ export const controller = {
     this.listeners.forEach((fn) => fn(result));
   },
 };
+
+if (import.meta.env.DEV) (window as unknown as { __controller: typeof controller }).__controller = controller;

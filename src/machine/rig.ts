@@ -26,3 +26,5 @@ export const rig = {
 export type Rig = typeof rig;
 
 export const TAU = Math.PI * 2;
+
+if (import.meta.env.DEV) (window as unknown as { __rig: Rig }).__rig = rig;

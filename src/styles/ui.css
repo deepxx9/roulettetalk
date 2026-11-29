@@ -211,6 +211,8 @@ select { min-height: 44px; border-radius: 12px; border: 0; padding: 0 12px; font
 .jackpot-canvas { position: absolute; inset: 0; }
 .jackpot-title {
   position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; pointer-events: none; text-align: center; padding: 16px;
+  /* a soft pool of black behind the words so they read over the chip storm */
+  background: radial-gradient(closest-side, rgba(0,0,0,0.78), rgba(0,0,0,0.45) 55%, transparent) center / min(900px, 100%) 60% no-repeat;
 }
 .jackpot-word {
   font: clamp(44px, 9vw, 120px)/0.95 var(--font-display); color: #ffd56b;
@@ -225,15 +227,10 @@ select { min-height: 44px; border-radius: 12px; border: 0; padding: 0 12px; font
 .is-still .jackpot-word, .is-still .jackpot-mult, .is-still .jackpot-sub, .is-still .jackpot-hint { animation: fade 0.3s both; }
 
 /* ---------- layout: make room for the ticket ---------- */
-.scene { transition: transform 0.7s var(--spring); }
-@media (min-width: 721px) {
-  .stage:has(.ticket) .scene { transform: translateX(-18vw); }
-}
 @media (max-width: 720px) {
   .ticket { left: 10px; right: 10px; width: auto; top: auto; bottom: 0; max-height: 64dvh; rotate: 0deg; transform-origin: 50% 100%; }
   .ticket .ticket-edge.is-bottom { display: none; }
   .ticket-body { padding-bottom: max(22px, env(safe-area-inset-bottom)); }
-  .stage:has(.ticket) .scene { transform: translateY(-22dvh) scale(0.72); }
   .bar { grid-template-columns: 84px 1fr 28px; }
 }
 
@@ -266,3 +263,5 @@ select { min-height: 44px; border-radius: 12px; border: 0; padding: 0 12px; font
 .btn-small.is-quiet { background: transparent; color: #eef3ef; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.25); }
 .friends-msg { margin: 16px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,0.25); font: 700 14px var(--font-body); }
 @media (max-width: 420px) { .hud-pill { padding: 0 12px; font-size: 16px; } }
+/* keep the main action reachable without scrolling the ticket */
+.ticket-actions { position: sticky; bottom: -22px; margin-inline: -22px; padding: 14px 22px 22px; background: linear-gradient(180deg, rgba(239,229,207,0), var(--paper-lo) 28%); }

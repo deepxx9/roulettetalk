@@ -52,9 +52,11 @@ export default function JackpotScene({ theme, intensity, mega, onDone }: Jackpot
     let disposed = false;
     const app = new Application();
     let raf = 0;
+    let initDone: Promise<unknown> = Promise.resolve();
     (async () => {
-      await app.init({ resizeTo: host.current!, backgroundAlpha: 0, antialias: true, resolution: Math.min(2, devicePixelRatio), autoDensity: true });
-      if (disposed) { app.destroy(true); return; }
+      initDone = app.init({ preference: 'webgl', resizeTo: host.current!, backgroundAlpha: 0, antialias: true, resolution: Math.min(2, devicePixelRatio), autoDensity: true });
+      await initDone;
+      if (disposed) return;
       host.current!.appendChild(app.canvas);
       const tex = buildTextures(theme);
       const world = new Container();
@@ -138,7 +140,8 @@ export default function JackpotScene({ theme, intensity, mega, onDone }: Jackpot
     return () => {
       disposed = true;
       clearTimeout(raf);
-      try { app.destroy(true, { children: true, texture: true }); } catch { /* not initialised yet */ }
+      // never destroy mid-init: Pixi shares init state between apps and the next one would hang
+      initDone.then(() => app.destroy(true, { children: true, texture: true })).catch(() => undefined);
     };
   }, [theme, intensity, mega, onDone]);
   return <div ref={host} className="jackpot-canvas" />;
