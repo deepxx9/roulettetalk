@@ -248,7 +248,7 @@ export default function Ticket() {
   const mult = TIER_MULTIPLIER[result.difficulty] * LEVEL_MULTIPLIER[level];
 
   return (
-    <aside className={`ticket step-${step}`} aria-live="polite" aria-label="Your challenge">
+    <aside className={`ticket step-${step} ${step === 'review' && (useSession.getState().result?.base ?? 0) >= 60 ? 'is-bigwin' : ''}`} aria-live="polite" aria-label="Your challenge">
       <div className="ticket-edge" aria-hidden />
       <div className="ticket-body">
         <StepDots step={step} />
