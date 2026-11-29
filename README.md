@@ -39,6 +39,9 @@ from `.env.example`. Apply `supabase/migrations/0001_init.sql` to your Supabase 
   confetti. `src/machine/controller.ts` choreographs a pull (squash, wobble, reel stops with
   overshoot, last-reel tease and near miss). GSAP writes to a shared `rig` object and the
   render loop reads it, so animation never re-renders React.
+- While you speak, the machine listens back: the marquee bulbs become a VU meter, the reel window
+  turns into a scrolling oscilloscope of your voice (`VoiceWave` in `Machine2D.tsx`), prep time
+  breathes the lights, and the last five seconds glow red, tick and tremble.
 - `src/themes/`: a theme is a whole asset pack: reel symbol painters, chips, cards, particles,
   lettering, a lazily loaded sound map and a `skin` of `--m-*` CSS variables that repaints the
   2D machine and backdrop. A theme can also ship its own stylesheet for effects variables can't

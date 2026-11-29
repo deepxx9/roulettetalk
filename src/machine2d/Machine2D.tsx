@@ -6,6 +6,8 @@ import { rig, TAU } from '../machine/rig';
 import { leverInput } from '../machine/leverInput';
 import { useGame } from '../state/game';
 import { fx } from './fx';
+import { micLevel, useSession } from '../state/session';
+import { reducedMotionNow, useSettings } from '../state/settings';
 
 const BULBS = 22;
 
@@ -62,6 +64,78 @@ function Reel({ theme, reel }: { theme: ThemePack; reel: ReelId }) {
   return <canvas ref={ref} className="m2-reel" style={{ aspectRatio: `1 / ${CELL_ASPECT * 2.55}` }} aria-hidden />;
 }
 
+/**
+ * While you talk, the reel window becomes an oscilloscope: a mirrored, scrolling trace of your
+ * voice level. The last five seconds turn it red and make the machine tremble.
+ */
+function VoiceWave() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const phase = useGame((s) => s.phase);
+  const live = phase === 'speaking' || phase === 'prep';
+  useEffect(() => {
+    if (!live) {
+      if (rig.bulbMode === 'voice' || rig.bulbMode === 'think') rig.bulbMode = 'idle';
+      rig.voice = 0;
+      return;
+    }
+    const speaking = phase === 'speaking';
+    const mode = speaking ? 'voice' : 'think';
+    const canvas = ref.current!;
+    const ctx = canvas.getContext('2d')!;
+    const hist = new Float32Array(96);
+    // read once: the colour only changes with the theme
+    const waveColor = getComputedStyle(canvas).getPropertyValue('--wave').trim() || '#ffd23f';
+    let head = 0, raf = 0, heated = false;
+    const tick = () => {
+      // re-asserted every frame: a leftover timer from the spin may try to reset the bulbs
+      rig.bulbMode = mode;
+      if (speaking) {
+        const lvl = micLevel();
+        // fast attack, slow release, like a real meter
+        rig.voice += (lvl - rig.voice) * (lvl > rig.voice ? 0.5 : 0.08);
+        const left = useSession.getState().countdown;
+        const k = useSettings.getState().motionIntensity;
+        const final = left <= 5;
+        if (final && !reducedMotionNow() && k > 0.3) {
+          rig.shake = (0.12 + (5 - left) * 0.05) * k;
+          heated = true;
+        } else if (heated) {
+          rig.shake = 0;
+          heated = false;
+        }
+        hist[head] = rig.voice;
+        head = (head + 1) % hist.length;
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        const dpr = Math.min(2, devicePixelRatio || 1);
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        const W = canvas.width, H = canvas.height, mid = H / 2;
+        ctx.clearRect(0, 0, W, H);
+        const color = final ? '#ff4f6d' : waveColor;
+        const bar = W / hist.length;
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 12 * dpr;
+        for (let i = 0; i < hist.length; i++) {
+          const v = hist[(head + i) % hist.length];
+          const hh = Math.max(2 * dpr, v * H * 0.42);
+          ctx.fillRect(i * bar + bar * 0.18, mid - hh, bar * 0.64, hh * 2);
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      rig.voice = 0;
+      if (heated) rig.shake = 0; // only undo the shake this effect set
+    };
+  }, [live, phase]);
+  return <canvas ref={ref} className={`m2-wave ${phase === 'speaking' ? 'is-on' : ''}`} aria-hidden />;
+}
+
 /** Bulbs, squash, wobble and lever travel are driven from the shared rig every frame. */
 function useRigLoop(root: React.RefObject<HTMLDivElement | null>) {
   useEffect(() => {
@@ -81,6 +155,7 @@ function useRigLoop(root: React.RefObject<HTMLDivElement | null>) {
         el.style.setProperty('--arm', String(Math.cos(rig.lever * 2.55)));
         el.style.setProperty('--ball', String(1 + rig.lever * 0.4 + rig.leverHover * 0.05));
         el.style.setProperty('--flash', String(rig.marqueeFlash));
+        el.style.setProperty('--voice-glow', String(rig.voice));
         el.style.setProperty('--push', String(rig.camPush));
         const bulbs = el.querySelectorAll<HTMLElement>('.m2-bulb');
         bulbs.forEach((b, i) => {
@@ -92,6 +167,14 @@ function useRigLoop(root: React.RefObject<HTMLDivElement | null>) {
             case 'win': on = Math.floor(t * 8) % 2 === i % 2 ? 1 : 0; break;
             case 'jackpot': on = Math.floor(t * 16) % 2 === 0 ? 1 : 0; break;
             case 'sweep': on = ((i % (BULBS / 2)) + 0.5) / (BULBS / 2) <= rig.bulbSweep ? 1 : 0; break;
+            case 'voice': {
+              // VU meter: lights fill outward from the centre of each row as the voice gets louder
+              const k = i % (BULBS / 2);
+              const fromCentre = Math.abs(k + 0.5 - BULBS / 4) / (BULBS / 4);
+              on = fromCentre <= rig.voice * 1.15 ? 1 : 0;
+              break;
+            }
+            case 'think': on = Math.sin(t * 1.6) > (i % 2 ? 0.1 : -0.1) ? 1 : 0; break;
             default: on = 0;
           }
           b.dataset.on = on ? '1' : '0';
@@ -155,6 +238,7 @@ export default function Machine2D({ theme }: { theme: ThemePack }) {
             <div className="m2-reels">
               {[0, 1, 2, 3].map((i) => <Reel key={i} theme={theme} reel={i as ReelId} />)}
             </div>
+            <VoiceWave />
             <div className="m2-glass" aria-hidden />
             <span className="m2-payline is-left" aria-hidden />
             <span className="m2-payline is-right" aria-hidden />

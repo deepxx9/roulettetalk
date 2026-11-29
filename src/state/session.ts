@@ -110,6 +110,7 @@ async function startSpeaking(alreadyRecording = false) {
       await recorder.start(useSettings.getState().micDeviceId || undefined);
     } catch {
       set({ step: 'error', error: 'Microphone blocked. Allow microphone access for this site, then try again.' });
+      useGame.getState().setPhase('idle'); // leave 'prep', so the machine stops its thinking lights
       return;
     }
   }
@@ -118,6 +119,7 @@ async function startSpeaking(alreadyRecording = false) {
   useGame.getState().setPhase('speaking');
   timer = window.setInterval(() => {
     const c = useSession.getState().countdown - 1;
+    if (c <= 5 && c > 0) sfx('teaseTick', { rate: 1 + (5 - c) * 0.08, volume: 0.6 }); // the machine heats up
     if (c <= 0) { clear(); sfx('timeUp'); finishSpeaking(); } else set({ countdown: c });
   }, 1000);
 }

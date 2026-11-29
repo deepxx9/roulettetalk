@@ -160,3 +160,23 @@
 }
 
 [data-reduced='true'] .m2, [data-reduced='true'] .m2-plate { transition: none; }
+
+/* ================= live speaking: oscilloscope and heat ================= */
+.m2-wave {
+  --wave: var(--m-payline, var(--sun));
+  position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 15px; pointer-events: none;
+  background: color-mix(in srgb, var(--ink) 78%, transparent);
+  opacity: 0; transition: opacity 0.35s;
+}
+.m2-wave.is-on { opacity: 1; }
+.phase-speaking .m2-marquee { filter: brightness(calc(1 + var(--flash, 0) * 0.35 + var(--voice-glow, 0) * 0.25)); }
+/* the heat glow is its own layer, so it works on every theme's body and never fights the glitch tear */
+.m2-body::after {
+  content: ''; position: absolute; inset: -5px; border-radius: inherit; pointer-events: none; opacity: 0;
+  box-shadow: 0 0 34px 8px rgba(255, 60, 60, 0.7);
+}
+.is-final .m2-body::after { animation: heat 0.5s ease-in-out infinite alternate; }
+.is-final .m2-plate.is-on { animation: plate-blink 0.5s steps(1) infinite; }
+@keyframes heat { to { opacity: 1; } }
+@keyframes plate-blink { 50% { background: #ff4f6d; } }
+[data-theme='arcade-8bit'] .m2-wave { border-radius: 0; }

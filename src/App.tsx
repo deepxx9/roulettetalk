@@ -99,8 +99,11 @@ export default function App() {
   }, []);
 
   const showTicket = !!step && phase !== 'spinning' && phase !== 'jackpot';
+  // the last five seconds heat the machine up, unless motion is reduced or turned right down
+  const calm = useSettings((s) => s.motionIntensity <= 0.3);
+  const final = useSession((s) => s.step === 'speaking' && s.countdown <= 5) && !reduced && !calm;
   return (
-    <div className={`stage phase-${phase} ${showTicket ? 'has-ticket' : ''}`} data-theme={theme.id} data-reduced={reduced}
+    <div className={`stage phase-${phase} ${showTicket ? 'has-ticket' : ''} ${final ? 'is-final' : ''}`} data-theme={theme.id} data-reduced={reduced}
       style={theme.skin as React.CSSProperties}>
       <Hud onSettings={() => setSettingsOpen(true)} onFriends={() => setFriendsOpen(true)} onTrophies={() => setTrophiesOpen(true)} />
       <main className="layout">
