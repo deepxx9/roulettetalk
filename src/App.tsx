@@ -33,7 +33,7 @@ function useFontsReady(families: string[]) {
 export default function App() {
   const themeId = useSettings((s) => s.theme);
   const theme = getTheme(themeId);
-  const fonts = useFontsReady(['"Bagel Fat One"', '"Nunito Variable"']);
+  const fonts = useFontsReady(['"Bagel Fat One"', '"Nunito Variable"', '"Press Start 2P"']);
   const phase = useGame((s) => s.phase);
   const reduced = useReducedMotion();
   const step = useSession((s) => s.step);

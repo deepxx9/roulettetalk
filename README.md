@@ -42,8 +42,9 @@ from `.env.example`. Apply `supabase/migrations/0001_init.sql` to your Supabase 
 - `src/themes/`: a theme is a whole asset pack: reel symbol painters, chips, cards, particles,
   lettering, a lazily loaded sound map and a `skin` of `--m-*` CSS variables that repaints the
   2D machine and backdrop. A theme can also ship its own stylesheet for effects variables can't
-  express (glows, blend modes). Two ship today: Cherry Pop (`chrome-classic/`) and Neon Midnight
-  (`neon-midnight/`). To add one, copy a folder, change it, and register it in `src/themes/index.ts`.
+  express (glows, blend modes, type). Three ship today: Cherry Pop (`chrome-classic/`), Neon
+  Midnight (`neon-midnight/`) and Arcade 8-Bit (`arcade-8bit/`, which turns the symbols into
+  palette-snapped pixel art at an integer scale). To add one, copy a folder, change it, and register it in `src/themes/index.ts`.
 - `src/machine/intro.ts` and `src/ui/Intro.tsx`: the opening. An arcade title card ("press any
   key") unlocks audio, then a GSAP cutscene drops the machine in with a squash, sweeps the bulbs
   on, spells out the marquee letter by letter, whips the reels round and wiggles the lever.

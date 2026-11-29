@@ -27,6 +27,7 @@ All source recordings are dedicated to the public domain under
 - Bagel Fat One, by Kyungwon Kim and JAMO. SIL Open Font License 1.1. Via Fontsource.
 - Nunito, by Vernon Adams, Cyreal and Jacques Le Bailly. SIL Open Font License 1.1. Via Fontsource.
 - Noto Sans Gurmukhi, by Google. SIL Open Font License 1.1. Via Fontsource.
+- Press Start 2P, by CodeMan38. SIL Open Font License 1.1. Via Fontsource. Used by the Arcade 8-Bit theme.
 
 ## Art
 
