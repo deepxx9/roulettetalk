@@ -13,6 +13,9 @@ import ScoreReveal from './ui/ScoreReveal';
 import AchievementToast from './achievements/Toast';
 import Cabinet from './achievements/Cabinet';
 import { trackAchievements } from './achievements/track';
+import Coach from './ui/CoachCorner';
+import Backdrop from './ui/Backdrop';
+import { Showtime } from './ui/coachKit';
 import Machine2D from './machine2d/Machine2D';
 import { controller } from './machine/controller';
 import { dealTicket, preloadModel, useSession } from './state/session';
@@ -48,6 +51,7 @@ export default function App() {
     document.body.style.backgroundColor = theme.skin['--m-bg'] ?? '';
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.skin['--m-bg'] ?? '#3a1670');
   }, [theme]);
+  const [coachOpen, setCoachOpen] = useState(false);
 
   useEffect(() => {
     const off = controller.onResult((r) => { dealTicket(r); });
@@ -105,7 +109,8 @@ export default function App() {
   return (
     <div className={`stage phase-${phase} ${showTicket ? 'has-ticket' : ''} ${final ? 'is-final' : ''}`} data-theme={theme.id} data-reduced={reduced}
       style={theme.skin as React.CSSProperties}>
-      <Hud onSettings={() => setSettingsOpen(true)} onFriends={() => setFriendsOpen(true)} onTrophies={() => setTrophiesOpen(true)} />
+      <Backdrop />
+      <Hud onSettings={() => setSettingsOpen(true)} onFriends={() => setFriendsOpen(true)} onCoach={() => setCoachOpen(true)} onTrophies={() => setTrophiesOpen(true)} />
       <main className="layout">
         <section className="machine-col" aria-label="Slot machine">
           {fonts && <Machine2D theme={theme} />}
@@ -124,6 +129,8 @@ export default function App() {
       <Cabinet open={trophiesOpen} onClose={() => setTrophiesOpen(false)} />
       <Settings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <Friends open={friendsOpen} onClose={() => setFriendsOpen(false)} />
+      <Coach open={coachOpen} onClose={() => setCoachOpen(false)} />
+      <Showtime />
     </div>
   );
 }

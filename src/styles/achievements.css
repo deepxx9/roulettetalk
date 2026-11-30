@@ -63,3 +63,7 @@
   .hud-pill { padding: 0 10px; font-size: 15px; }
   .hud-badge { font-size: 12px; padding: 5px 9px; max-width: 26vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* the trophy button borrows the knob's look but not its spin */
+.hud-trophy.hud-knob:hover, .hud-trophy.hud-knob:active { transform: none; }
+.hud-trophy.hud-knob:active { transform: translate(3px, 3px); }

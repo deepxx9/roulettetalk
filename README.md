@@ -7,7 +7,24 @@ no purchases: just points.
 
 **Play it:** https://deepxx9.github.io/roulettetalk/
 
-The agreed spec is in [GOAL.md](GOAL.md).
+The agreed spec, the research behind each feature and the design rules are in [GOAL.md](GOAL.md).
+
+## What's in a round
+
+1. **Pull.** The reels deal difficulty, speaking time, prep time and a twist.
+2. **Ticket.** The prompt, power words, and a **game plan** (PREP, Story Arc, STAR, or What / So what /
+   Now what) picked to suit the prompt. Tap to swap. An optional 8 second **warm-up breath** ends
+   with “say: I'm excited”.
+3. **Prep.** A timer plus a beat guide that lights the step you should be on.
+4. **Showtime.** 3, 2, 1, GO.
+5. **Talk.** Timer, mic meter and a compact beat strip.
+6. **Payout.** Score with a payout stamp and coins, five bars, wpm, fillers, stalls and hedges,
+   **one Focus** for next round (and whether you hit the last one), a **structure check** of which
+   beats we heard, an **instant replay** of your voice, and the transcript.
+7. **Encore** (same prompt, 25 percent less time) or pull again.
+
+The HUD keeps a points bank, a last-ten sparkline and a daily streak. **Coach** opens Coach's
+Corner: tips labelled as research or pro tips, the game plans with worked examples, and your progress.
 
 ## Run it
 
@@ -56,6 +73,10 @@ from `.env.example`. Apply `supabase/migrations/0001_init.sql` to your Supabase 
   Depth of field is faked with pre-softened textures, so it stays fast on phones.
 - `src/speech/`: Whisper in a Web Worker via Transformers.js. The model is picked by device
   (tiny, base or small), downloaded once and cached. Audio never leaves the device.
+- `src/coach/`: speech frameworks, the prompt-to-framework heuristic and signpost detection per
+  language. The structure check and hedge count are shown, not scored, so the server's re-check of
+  the score still matches.
+- `src/state/stats.ts`: local streak, score history and the Focus carried between rounds.
 - `src/scoring/`: `S = 100 (0.25F + 0.20L + 0.25C + 0.15V + 0.15P) · m_tier · m_level`, plus
   algorithmic tips and a letter grade (S to D from the base score, BUST on a lost double).
   `src/ui/ScoreReveal.tsx` plays the score cutscene: odometer wheels roll up the total, the

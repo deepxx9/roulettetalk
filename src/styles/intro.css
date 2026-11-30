@@ -7,10 +7,19 @@
   background-size: 18px 18px;
 }
 .intro-rays {
-  position: absolute; left: 50%; top: 44%; width: 170vmax; aspect-ratio: 1; translate: -50% -50%; z-index: -1;
-  background: repeating-conic-gradient(from 0deg, var(--m-spot, #5a2aa8) 0 9deg, transparent 9deg 18deg);
-  mask-image: radial-gradient(circle, #000 0 22%, transparent 62%);
-  animation: rays 26s linear infinite;
+  /* static and viewport-sized on phones: rotating a huge masked layer makes iOS Safari kill the tab */
+  position: absolute; inset: 0; z-index: -1;
+  background:
+    radial-gradient(circle at 50% 44%, transparent 14%, var(--m-bg, var(--grape)) 68%),
+    repeating-conic-gradient(from 0deg at 50% 44%, var(--m-spot, #5a2aa8) 0 9deg, transparent 9deg 18deg);
+}
+@media (min-width: 861px) and (hover: hover) and (pointer: fine) {
+  .intro-rays {
+    inset: auto; left: 50%; top: 44%; width: 150vmax; aspect-ratio: 1; translate: -50% -50%;
+    background: repeating-conic-gradient(from 0deg, var(--m-spot, #5a2aa8) 0 9deg, transparent 9deg 18deg);
+    animation: rays 26s linear infinite;
+  }
+  .intro-card::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(circle at 50% 44%, transparent 15%, var(--m-bg, var(--grape)) 62%); }
 }
 @keyframes rays { to { rotate: 360deg; } }
 .intro-logo { display: grid; justify-items: center; line-height: 0.86; animation: logo-bob 2.6s ease-in-out infinite; }
@@ -60,5 +69,5 @@
 .intro-on .m2-ch { display: inline-block; }
 .intro-on .m2-title.glitch::before, .intro-on .m2-title.glitch::after { display: none; }
 .intro-hold .machine-col { opacity: 0; }
-[data-theme='neon-midnight'] .intro-rays { background: repeating-conic-gradient(from 0deg, rgba(255, 63, 180, 0.13) 0 9deg, transparent 9deg 18deg); }
+[data-theme='neon-midnight'] .intro-rays { --m-spot: rgba(255, 63, 180, 0.13); }
 [data-theme='neon-midnight'] .intro-cta { background: #ff3fb4; border-color: #05020f; box-shadow: 0 0 20px rgba(255, 63, 180, 0.7), 5px 5px 0 #05020f; }

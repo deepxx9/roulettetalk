@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Difficulty, PrepTime, SpeakTime, Twist } from '../game/reels';
+import type { FrameworkId } from '../coach/frameworks';
 
 export type Lang = 'en' | 'zh' | 'pa';
 export type Level = 'learner' | 'conversant' | 'fluent';
@@ -30,6 +31,11 @@ export interface Settings {
   paceMax: number;
   autoStartSpeaking: boolean;
   showLiveTimer: boolean;
+  framework: 'auto' | FrameworkId;
+  showtime: boolean;
+  beatGuide: boolean;
+  replay: boolean;
+  warmup: boolean;
   introCutscene: boolean;
 }
 
@@ -56,6 +62,11 @@ export const DEFAULT_SETTINGS: Settings = {
   paceMax: 160,
   autoStartSpeaking: true,
   showLiveTimer: true,
+  framework: 'auto',
+  showtime: true,
+  beatGuide: true,
+  replay: true,
+  warmup: true,
   introCutscene: true,
 };
 

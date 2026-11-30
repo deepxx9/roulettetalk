@@ -6,6 +6,7 @@ import '@fontsource/noto-sans-gurmukhi/gurmukhi-500.css';
 import './styles/base.css';
 import './styles/ui.css';
 import './styles/machine2d.css';
+import './styles/casino.css';
 import './styles/intro.css';
 import './styles/reveal.css';
 import './styles/achievements.css';

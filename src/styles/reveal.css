@@ -12,10 +12,18 @@
 .reveal.grade-D { --g: #9aa7c7; }
 .reveal.grade-BUST { --g: #ff4f6d; }
 .reveal-rays {
-  position: absolute; left: 50%; top: 50%; width: 160vmax; aspect-ratio: 1; translate: -50% -50%; pointer-events: none;
-  background: repeating-conic-gradient(color-mix(in srgb, var(--g) 16%, transparent) 0 8deg, transparent 8deg 16deg);
-  mask-image: radial-gradient(circle, #000 0 18%, transparent 58%);
-  animation: rays 30s linear infinite;
+  /* static on phones (huge rotating layers crash iOS Safari tabs); turning only on big screens */
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 12%, color-mix(in srgb, var(--m-bg, var(--grape-deep)) 88%, transparent) 60%),
+    repeating-conic-gradient(from 0deg at 50% 50%, color-mix(in srgb, var(--g) 16%, transparent) 0 8deg, transparent 8deg 16deg);
+}
+@media (min-width: 861px) and (hover: hover) and (pointer: fine) {
+  .reveal-rays {
+    inset: auto; left: 50%; top: 50%; width: 150vmax; aspect-ratio: 1; translate: -50% -50%;
+    background: repeating-conic-gradient(color-mix(in srgb, var(--g) 16%, transparent) 0 8deg, transparent 8deg 16deg);
+    animation: rays 30s linear infinite;
+  }
 }
 .reveal { outline: none; }
 .reveal-fx { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
