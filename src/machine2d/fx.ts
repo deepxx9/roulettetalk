@@ -4,7 +4,7 @@ import { reducedMotionNow, useSettings } from '../state/settings';
  * Cartoon effects layered on the 2D machine: RGB-split glitches, impact sparks on reel stops,
  * and confetti. Everything is skipped under reduced motion.
  */
-const COLORS = ['#ffd23f', '#ff4f6d', '#23c9b6', '#fff4dc', '#b388ff'];
+let COLORS = ['#ffd23f', '#ff4f6d', '#23c9b6', '#fff4dc', '#b388ff'];
 
 let root: HTMLElement | null = null;
 
@@ -17,6 +17,11 @@ function layer(): HTMLElement | null {
 }
 
 export const fx = {
+  /** Sparks and confetti follow the active theme. */
+  palette(colors: string[]) {
+    if (colors.length) COLORS = colors;
+  },
+
   attach(el: HTMLElement) {
     root = el;
     // an idle flicker every so often keeps the sign alive
@@ -64,15 +69,20 @@ export const fx = {
   confetti(amount = 40) {
     const l = layer();
     const m = root?.querySelector<HTMLElement>('.m2-marquee');
-    if (!on() || !l || !m) return;
+    if (!l || !m) return;
+    fx.burst(l, m.getBoundingClientRect(), amount);
+  },
+
+  /** Confetti from the top part of `from` (screen coordinates), drawn into any `layer`. */
+  burst(l: HTMLElement, from: DOMRect, amount = 40) {
+    if (!on()) return;
     const lr = l.getBoundingClientRect();
-    const r = m.getBoundingClientRect();
     const n = Math.round(amount * useSettings.getState().motionIntensity);
     for (let k = 0; k < n; k++) {
       const c = document.createElement('i');
       c.className = 'confetti';
-      const x = r.left - lr.left + Math.random() * r.width;
-      const y = r.top - lr.top + r.height * 0.4;
+      const x = from.left - lr.left + Math.random() * from.width;
+      const y = from.top - lr.top + from.height * 0.4;
       const dx = (Math.random() - 0.5) * 520;
       const dy = -(160 + Math.random() * 260);
       c.style.cssText = `left:${x}px;top:${y}px;--dx:${dx}px;--dy:${dy}px;--c:${COLORS[k % COLORS.length]};--spin:${(Math.random() - 0.5) * 1440}deg;--d:${900 + Math.random() * 700}ms`;

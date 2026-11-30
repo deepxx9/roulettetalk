@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { KnobMark } from './icons';
 import { sfx } from '../audio/sfx';
 import { useSession } from '../state/session';
+import { useAchievements } from '../achievements/store';
+import { ACHIEVEMENTS } from '../achievements/logic';
 import { useGame } from '../state/game';
 import { liveStreak, useStats } from '../state/stats';
 import { CoinMark } from './coachKit';
@@ -47,9 +49,21 @@ function useRolling(target: number) {
   return [v, bump] as const;
 }
 
+function TrophyMark({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      <path d="M7 3h10v5a5 5 0 01-10 0z" fill="#ffd23f" stroke="#1b0b33" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M7 5H3.5a3.5 3.5 0 003.8 4.4M17 5h3.5a3.5 3.5 0 01-3.8 4.4" fill="none" stroke="#1b0b33" strokeWidth="2" strokeLinecap="round" />
+      <path d="M12 13v4M8 21h8l-1-4H9z" fill="#ffd23f" stroke="#1b0b33" strokeWidth="2" strokeLinejoin="round" />
+      <ellipse cx="9.6" cy="5.6" rx="1.2" ry="0.6" fill="#fff" opacity="0.8" />
+    </svg>
+  );
+}
+
 /** Top bar: bank, streak, coach, friends and settings, plus a badge while the model downloads. */
-export default function Hud({ onSettings, onFriends, onCoach }: { onSettings: () => void; onFriends: () => void; onCoach: () => void }) {
+export default function Hud({ onSettings, onFriends, onCoach, onTrophies }: { onSettings: () => void; onFriends: () => void; onCoach: () => void; onTrophies: () => void }) {
   const model = useSession((s) => s.model);
+  const got = useAchievements((s) => ACHIEVEMENTS.filter((a) => s.unlocked[a.id]).length);
   const points = useGame((s) => s.points);
   const stats = useStats();
   const streak = liveStreak(stats);
@@ -79,6 +93,9 @@ export default function Hud({ onSettings, onFriends, onCoach }: { onSettings: ()
       </div>
       <div className="hud-right">
         <button className="hud-pill hud-coach" onClick={() => { sfx('uiOpen'); onCoach(); }}>Coach</button>
+        <button className="hud-knob hud-trophy" onClick={() => { sfx('uiOpen'); onTrophies(); }} aria-label={`Trophies and progress, ${got} unlocked`}>
+          <TrophyMark />{got > 0 && <span className="hud-count" aria-hidden>{got}</span>}
+        </button>
         <button className="hud-pill" onClick={() => { sfx('uiOpen'); onFriends(); }}>Friends</button>
         <button className="hud-knob" onClick={() => { sfx('uiOpen'); onSettings(); }} aria-label="Settings">
           <KnobMark />

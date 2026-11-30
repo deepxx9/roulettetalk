@@ -66,6 +66,8 @@ export interface ScoreResult {
     powerUsed: PowerWord[]; powerUnused: PowerWord[];
     repeated: { word: string; count: number } | null;
     hedges: { word: string; count: number }[]; hedgeCount: number;
+    /** Seconds actually spoken (recorded), as opposed to the time allotted. */
+    seconds: number;
   };
   tips: string[];
   /** The single most useful thing to fix next round (rule: one Focus per round). */
@@ -272,7 +274,7 @@ export function score(input: ScoreInput): ScoreResult {
   const stats = {
     words, wpm: Math.round(wpm), unique: new Set(content).size, mattr: m,
     fillers, fillerCount, longestPause, longPauses: longPauses.length,
-    keywordsHit, keywordsMissed, powerUsed, powerUnused, repeated, hedges, hedgeCount,
+    keywordsHit, keywordsMissed, powerUsed, powerUnused, repeated, hedges, hedgeCount, seconds: input.spoken,
   };
   const ranked = tips(input, stats, [lo, hi]);
   return {
@@ -319,6 +321,29 @@ function tips(input: ScoreInput, s: ScoreResult['stats'], [lo, hi]: [number, num
   if (!out.length) add(1, 'clean', 'Clean round. Next time, open with a one-line answer and spend the rest backing it up.');
   return out.sort((a, b) => b.w - a.w).slice(0, 5).map(({ kind, text }) => ({ kind, text }));
 }
+
+/* ---------------- grade ---------------- */
+
+export type Grade = 'S' | 'A' | 'B' | 'C' | 'D' | 'BUST';
+
+/** Letter grade from the base score (0..100, before multipliers), so harder spins don't inflate it. */
+export function gradeFor(base: number, doubled: ScoreResult['doubled'] = null): Grade {
+  if (doubled === 'lost') return 'BUST';
+  if (base >= 85) return 'S';
+  if (base >= 70) return 'A';
+  if (base >= 55) return 'B';
+  if (base >= 40) return 'C';
+  return 'D';
+}
+
+export const GRADE_CAPTION: Record<Grade, string> = {
+  S: 'Silver tongue',
+  A: 'Smooth talker',
+  B: 'Solid round',
+  C: 'Getting there',
+  D: 'Warm-up round',
+  BUST: 'Bust! Double or nothing took it',
+};
 
 /** Did this round beat the Focus set by the previous one? null when it can't be judged. */
 export function focusMet(kind: FocusKind, r: ScoreResult, input: Pick<ScoreInput, 'spoken' | 'allotted' | 'pace' | 'lang'>): boolean | null {

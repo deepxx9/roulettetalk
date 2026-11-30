@@ -1,0 +1,77 @@
+/* ================= score reveal cutscene ================= */
+.reveal {
+  --g: var(--amber); --g-ink: var(--ink);
+  position: fixed; inset: 0; z-index: 16; display: grid; place-items: center; padding: 24px 16px; cursor: pointer; overflow: hidden;
+  background: color-mix(in srgb, var(--m-bg, var(--grape-deep)) 88%, transparent);
+  backdrop-filter: blur(3px);
+}
+.reveal.grade-S { --g: #ffd23f; }
+.reveal.grade-A { --g: #23c9b6; }
+.reveal.grade-B { --g: #b388ff; }
+.reveal.grade-C { --g: #ff9f43; }
+.reveal.grade-D { --g: #9aa7c7; }
+.reveal.grade-BUST { --g: #ff4f6d; }
+.reveal-rays {
+  /* static on phones (huge rotating layers crash iOS Safari tabs); turning only on big screens */
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 12%, color-mix(in srgb, var(--m-bg, var(--grape-deep)) 88%, transparent) 60%),
+    repeating-conic-gradient(from 0deg at 50% 50%, color-mix(in srgb, var(--g) 16%, transparent) 0 8deg, transparent 8deg 16deg);
+}
+@media (min-width: 861px) and (hover: hover) and (pointer: fine) {
+  .reveal-rays {
+    inset: auto; left: 50%; top: 50%; width: 150vmax; aspect-ratio: 1; translate: -50% -50%;
+    background: repeating-conic-gradient(color-mix(in srgb, var(--g) 16%, transparent) 0 8deg, transparent 8deg 16deg);
+    animation: rays 30s linear infinite;
+  }
+}
+.reveal { outline: none; }
+.reveal-fx { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
+.reveal-panel { position: relative; display: grid; justify-items: center; gap: 14px; text-align: center; }
+.reveal-label { margin: 0; font: 800 clamp(16px, 2vw, 20px) var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--paper); opacity: 0.85; }
+.odo {
+  margin: 0; display: flex; gap: 6px; padding: 10px 12px; border-radius: 22px;
+  background: var(--m-reel, var(--paper)); border: 5px solid var(--ink); box-shadow: 0 0 0 6px var(--m-frame, var(--paper)), 0 0 0 11px var(--ink), 8px 10px 0 11px rgba(0, 0, 0, 0.3);
+}
+.odo-wheel {
+  display: block; height: 1em; overflow: hidden; width: 0.72em; border-radius: 10px;
+  font: clamp(72px, 13vw, 128px) / 1 var(--font-display); color: var(--m-title, #fff);
+  background: var(--m-body, var(--chip-red)); border: 4px solid var(--ink);
+  -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill;
+  box-shadow: inset 0 12px 10px -6px rgba(0, 0, 0, 0.35), inset 0 -12px 10px -6px rgba(0, 0, 0, 0.35);
+}
+.odo-strip { display: flex; flex-direction: column; align-items: center; }
+.odo-strip span { display: block; height: 1em; line-height: 1.04; }
+.reveal-chips { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.reveal-chip {
+  font: 800 15px var(--font-body); padding: 6px 12px; border-radius: 999px; color: var(--ink); background: var(--paper);
+  border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink);
+}
+.reveal-stamp { position: relative; display: grid; place-items: center; width: clamp(130px, 22vw, 180px); aspect-ratio: 1; margin-top: 6px; }
+.reveal-ring { position: absolute; inset: 0; border-radius: 50%; border: 6px solid var(--g); opacity: 0; }
+.reveal-grade {
+  position: relative; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%;
+  font: clamp(72px, 13vw, 110px) / 1 var(--font-display); color: var(--g);
+  -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; text-shadow: 0 6px 0 var(--ink);
+  background: radial-gradient(circle, var(--paper) 0 58%, transparent 59%), repeating-conic-gradient(var(--g) 0 10deg, var(--paper) 10deg 20deg);
+  border: 5px solid var(--ink); box-shadow: 6px 8px 0 var(--ink);
+}
+.grade-BUST .reveal-grade { font-size: clamp(40px, 7vw, 58px); }
+.grade-BUST .reveal-grade::before, .grade-BUST .reveal-grade::after {
+  display: grid; place-items: center; -webkit-text-stroke: 0; text-shadow: none; mix-blend-mode: multiply; animation: g-slice 0.2s steps(2) infinite;
+}
+.grade-BUST .reveal-grade::before { color: #00f0ff; translate: -4px 0; opacity: 0.8; }
+.grade-BUST .reveal-grade::after { color: #ff2bd6; translate: 4px 0; opacity: 0.8; animation-direction: reverse; }
+.reveal-caption { margin: 0; font: clamp(26px, 4vw, 38px) var(--font-display); color: var(--g); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 0 4px 0 var(--ink); }
+.reveal-hint { margin: 2px 0 0; font: 800 14px var(--font-body); color: var(--paper); opacity: 0.7; }
+
+/* the grade stays on the ticket afterwards */
+.review-grade {
+  --g: var(--amber);
+  display: inline-grid; place-items: center; min-width: 54px; height: 54px; padding: 0 8px; border-radius: 50%;
+  font: 30px / 1 var(--font-display); color: var(--g); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill;
+  background: var(--paper); border: 3.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); rotate: -8deg; align-self: center;
+}
+.review-grade.grade-S { --g: #ffd23f; } .review-grade.grade-A { --g: #23c9b6; } .review-grade.grade-B { --g: #b388ff; }
+.review-grade.grade-C { --g: #ff9f43; } .review-grade.grade-D { --g: #9aa7c7; }
+.review-grade.grade-BUST { --g: #ff4f6d; font-size: 16px; border-radius: 14px; }

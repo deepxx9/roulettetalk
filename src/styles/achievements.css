@@ -1,0 +1,69 @@
+/* ================= achievements: toast and cabinet ================= */
+.ach-toast {
+  position: fixed; left: 50%; top: max(70px, calc(env(safe-area-inset-top) + 60px)); z-index: 18; translate: -50% 0;
+  display: flex; align-items: center; gap: 14px; width: min(420px, calc(100vw - 32px)); padding: 10px 16px 10px 12px;
+  border-radius: 20px; background: var(--paper); color: var(--ink); border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--ink);
+  overflow: hidden; cursor: pointer;
+  animation: toast-in 0.55s var(--spring) both, toast-out 0.35s ease-in 3.05s both;
+}
+@keyframes toast-in { from { transform: translateY(-140%) rotate(-4deg); } }
+@keyframes toast-out { to { transform: translateY(-140%); opacity: 0; } }
+.ach-toast-badge { flex: none; perspective: 200px; }
+.ach-toast-badge svg { display: block; animation: coin-flip 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.2s both; }
+@keyframes coin-flip { from { transform: rotateY(720deg) scale(0.3); } }
+.ach-toast-text { display: grid; gap: 1px; min-width: 0; }
+.ach-toast-text small { font: 800 12px var(--font-body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--grape-light); }
+.ach-toast-text b { font: 22px / 1.05 var(--font-display); }
+.ach-toast-text span { font: 600 13.5px / 1.3 var(--font-body); opacity: 0.8; }
+.ach-toast-shine {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.75) 45%, transparent 55%);
+  transform: translateX(-100%); animation: shine 0.9s ease-out 0.55s both;
+}
+@keyframes shine { to { transform: translateX(100%); } }
+[data-reduced='true'] .ach-toast, [data-reduced='true'] .ach-toast * { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+[data-reduced='true'] .ach-toast { animation: toast-out 0.2s ease-in 3.1s both; }
+
+.hud-trophy { position: relative; }
+.hud-count {
+  position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px;
+  display: grid; place-items: center; font: 800 12px var(--font-body); color: var(--ink);
+  background: var(--paper); border: 2.5px solid var(--ink);
+}
+
+.streak {
+  display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 14px; border-radius: 18px;
+  background: rgba(0, 0, 0, 0.22); border: 2px solid rgba(255, 255, 255, 0.12);
+}
+.streak.is-live { border-color: #ff9f43; background: rgba(255, 159, 67, 0.12); }
+.streak-flame { flex: none; }
+.streak.is-live .streak-flame svg { animation: flicker 1.6s ease-in-out infinite; transform-origin: 50% 80%; }
+@keyframes flicker { 30% { transform: scale(1.04, 0.97) rotate(-2deg); } 60% { transform: scale(0.98, 1.04) rotate(2deg); } }
+[data-reduced='true'] .streak-flame svg { animation: none !important; }
+.streak-text { display: grid; gap: 3px; }
+.streak-text b { font: 26px / 1 var(--font-display); }
+.streak-text span { font: 600 14px / 1.35 var(--font-body); }
+.streak-text small { font: 700 12.5px var(--font-body); opacity: 0.7; }
+.cabinet-count { margin: 20px 0 6px; font: 18px var(--font-display); color: var(--amber); }
+.cabinet-meter { display: block; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.3); overflow: hidden; border: 2px solid var(--ink); }
+.cabinet-meter span { display: block; height: 100%; background: var(--amber); transform-origin: left; transform: scaleX(var(--v)); }
+.cabinet-grid { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.cabinet-grid li {
+  display: grid; justify-items: center; align-content: start; gap: 4px; padding: 12px 8px; border-radius: 16px; text-align: center;
+  background: rgba(0, 0, 0, 0.2); border: 2px solid rgba(255, 255, 255, 0.08);
+}
+.cabinet-grid li.is-on { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 210, 63, 0.4); }
+.cabinet-grid b { font: 16px / 1.1 var(--font-display); }
+.cabinet-grid span { font: 600 12.5px / 1.3 var(--font-body); opacity: 0.75; }
+.cabinet-grid small { font: 700 11px var(--font-body); opacity: 0.55; }
+.cabinet-grid li:not(.is-on) b { opacity: 0.6; }
+/* three buttons plus the model badge must fit a 360px phone */
+@media (max-width: 480px) {
+  .hud-right { gap: 6px; }
+  .hud-pill { padding: 0 10px; font-size: 15px; }
+  .hud-badge { font-size: 12px; padding: 5px 9px; max-width: 26vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* the trophy button borrows the knob's look but not its spin */
+.hud-trophy.hud-knob:hover, .hud-trophy.hud-knob:active { transform: none; }
+.hud-trophy.hud-knob:active { transform: translate(3px, 3px); }

@@ -30,3 +30,5 @@ export const useGame = create<GameStore>()(
     { name: 'rt-game', version: 2, partialize: (s) => ({ points: s.points, best: s.best, spins: s.spins }) },
   ),
 );
+
+if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as { __game: typeof useGame }).__game = useGame;

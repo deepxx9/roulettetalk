@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { Prompt, PowerWord } from '../content/types';
 import type { Lang } from './settings';
-import { useSettings } from './settings';
+import { useSettings, reducedMotionNow } from './settings';
 import { useGame } from './game';
 import { getLexicon, pickPrompt, powerWordsFor, promptLang } from '../content';
 import { cryptoRandom } from '../game/rng';
@@ -37,12 +37,14 @@ interface SessionStore {
   replayUrl: string;
   /** Last round's Focus and whether this round met it. */
   focusCheck: { kind: FocusKind; met: boolean } | null;
+  /** The score cutscene is covering the ticket; the ticket holds its own count-up until it ends. */
+  revealing: boolean;
 }
 
 export const useSession = create<SessionStore>()(() => ({
   step: null, prompt: null, shownLang: 'en', powerWords: [], countdown: 0, model: whisper.status,
   transcript: '', result: null, error: '', recent: [], daily: false,
-  framework: 'prep', speakTotal: 0, encore: 0, structure: null, replayUrl: '', focusCheck: null,
+  framework: 'prep', speakTotal: 0, encore: 0, structure: null, replayUrl: '', focusCheck: null, revealing: false,
 }));
 
 function dropReplay() {
@@ -144,6 +146,7 @@ async function startSpeaking() {
     await recorder.start(useSettings.getState().micDeviceId || undefined);
   } catch {
     set({ step: 'error', error: 'Microphone blocked. Allow microphone access for this site, then try again.' });
+    useGame.getState().setPhase('idle'); // leave 'prep', so the machine stops its thinking lights
     return;
   }
   sfx('countGo');
@@ -152,6 +155,7 @@ async function startSpeaking() {
   useGame.getState().setPhase('speaking');
   timer = window.setInterval(() => {
     const c = useSession.getState().countdown - 1;
+    if (c <= 5 && c > 0) sfx('teaseTick', { rate: 1 + (5 - c) * 0.08, volume: 0.6 }); // the machine heats up
     if (c <= 0) { clear(); sfx('timeUp'); finishSpeaking(); } else set({ countdown: c });
   }, 1000);
 }
@@ -205,7 +209,9 @@ export async function finishSpeaking() {
     const met = stats.focus ? focusMet(stats.focus, res, { spoken: rec.seconds, allotted: st.speakTotal || spin.time, pace: lang === 'en' ? [s.paceMin, s.paceMax] : undefined, lang }) : null;
     const focusCheck = stats.focus && met !== null ? { kind: stats.focus, met } : null;
     stats.record(res.base, res.focus?.kind ?? null, met);
-    set({ step: 'review', transcript: t.text, result: res, structure, focusCheck });
+    // flag the score cutscene in the same update, so the ticket count-up and trophy toasts
+    // already know to wait on the very first render of the review
+    set({ step: 'review', transcript: t.text, result: res, structure, focusCheck, revealing: !reducedMotionNow() });
     useGame.getState().addPoints(res.total);
     // Encores don't go to the leaderboard: the reel didn't deal that time
     if (onlineEnabled && !st.encore) {
@@ -215,8 +221,11 @@ export async function finishSpeaking() {
       }).catch((e) => console.warn('submit', e)).finally(() => set({ daily: false }));
     }
     useGame.getState().setPhase('review');
-    sfx('scoreReveal');
-    if (res.total > 0) sfx('coinSpill', { volume: Math.min(1, 0.4 + res.total / 400) });
+    // with motion on, the score cutscene (ui/ScoreReveal) plays these in time with its own beats
+    if (reducedMotionNow()) {
+      sfx('scoreReveal');
+      if (res.total > 0) sfx('coinSpill', { volume: Math.min(1, 0.4 + res.total / 400) });
+    }
   } catch (e) {
     set({ step: 'error', error: `Couldn't listen back: ${(e as Error).message}. Check your connection (the first download is about ${whisperSize()}), then try again.` });
   }
@@ -247,6 +256,7 @@ export function retryModel() {
   preloadModel().catch(() => undefined);
 }
 
+if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as { __session: typeof useSession }).__session = useSession;
 // dev-only handle so browser tests can stage a review without a real recording
 if (import.meta.env.DEV) {
   (globalThis as Record<string, unknown>).__rt = { useSession, useGame, cancelRound, closeReview, score, checkStructure };

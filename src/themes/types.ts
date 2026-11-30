@@ -60,4 +60,17 @@ export interface ThemePack {
   /** Lazily loaded so only the active theme's audio is downloaded. */
   sounds: () => Promise<{ base: string; events: Partial<Record<SoundId, SoundEvent>> }>;
   ui: { panel: string; panelInk: string; felt: string; accent: string; accentInk: string; danger: string };
+  /**
+   * CSS custom properties applied to the stage. They repaint the 2D machine and backdrop
+   * (see the `--m-*` fallbacks in styles/machine2d.css). Leave a key out to keep the default.
+   */
+  skin: Partial<Record<SkinVar, string>>;
+  /** Small swatch shown in the theme picker: [body, marquee, accent]. */
+  swatch: [string, string, string];
 }
+
+export type SkinVar =
+  | '--m-ink' | '--m-body' | '--m-body-shade' | '--m-marquee' | '--m-marquee-shade' | '--m-frame' | '--m-reel'
+  | '--m-ball' | '--m-ball-shade' | '--m-hub' | '--m-hub-shade' | '--m-arm' | '--m-spot' | '--m-title'
+  | '--m-bulb-off' | '--m-bulb-on' | '--m-bulb-glow' | '--m-plate-off' | '--m-plate-on' | '--m-glass-shade'
+  | '--m-bg' | '--m-bg-dot' | '--m-payline';

@@ -73,25 +73,53 @@ export async function loadThemeSounds(theme: ThemePack) {
         l.howls.forEach((h, i) => h.volume((l.ev.layers[i].volume ?? 1) * busVolume(l.ev.bus), ids[i]));
       });
     },
-    unload() {
-      loaded.forEach((l) => l.howls.forEach((h) => h.unload()));
+    /** Loops currently running, so a theme swap can carry them over (e.g. a spin in progress). */
+    activeLoops(): SoundId[] {
+      return [...loops.keys()];
+    },
+    /** Fade everything out, then free it. Used when another theme's pack takes over. */
+    retire(ms = 350) {
+      loaded.forEach((l) => l.howls.forEach((h) => { if (h.playing()) h.fade(h.volume() as number, 0, ms); }));
       loops.clear();
+      setTimeout(() => loaded.forEach((l) => l.howls.forEach((h) => h.unload())), ms + 50);
     },
   };
   return impl;
 }
 
 let current: Awaited<ReturnType<typeof loadThemeSounds>> | null = null;
+let unsubscribe: (() => void) | null = null;
+let loadId = 0;
 
-/** Called once after the first user gesture (browsers block audio before that). */
+/** True once a pack has loaded after a user gesture; later theme changes swap packs straight away. */
+export let audioStarted = false;
+
+let markReady: () => void = () => undefined;
+const ready = new Promise<void>((r) => { markReady = r; });
+/** Resolves when the first sound pack is playable, or after `maxMs`, whichever is first. */
+export function whenAudioReady(maxMs = 900): Promise<void> {
+  return Promise.race([ready, new Promise<void>((r) => setTimeout(r, maxMs))]);
+}
+
+/** Called after the first user gesture (browsers block audio before that) and on theme change. */
 export async function startAudio(theme: ThemePack) {
-  current?.unload();
-  current = await loadThemeSounds(theme);
+  const id = ++loadId;
+  const next = await loadThemeSounds(theme);
+  // a newer theme switch finished first: drop this pack
+  if (id !== loadId) { next.retire(0); return; }
+  audioStarted = true;
+  // carry over loops like the reel spin, so switching theme mid-spin doesn't go silent
+  const carry = (current?.activeLoops() ?? []).filter((l) => l !== 'ambienceRoom' && l !== 'musicLounge');
+  current?.retire();
+  current = next;
   engine.impl = current;
   Howler.autoUnlock = true;
   current.play('ambienceRoom', {});
   current.play('musicLounge', {});
-  useSettings.subscribe(() => {
+  carry.forEach((l) => current?.play(l, {}));
+  markReady();
+  unsubscribe?.();
+  unsubscribe = useSettings.subscribe(() => {
     current?.refresh();
     engine.hapticsOn = useSettings.getState().haptics;
   });

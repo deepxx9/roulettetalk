@@ -34,11 +34,12 @@ function buildTextures(theme: ThemePack) {
     return [c, softened(c, 4), softened(c, 9)].map((lvl) => Array.from({ length: FRAMES }, () => Texture.from(lvl)));
   });
   // paper confetti
-  const confetti = ['#ffd23f', '#ff4f6d', '#23c9b6', '#fff4dc', '#b388ff'].map((col) => {
+  const confetti = theme.particles.confetti.map((col) => {
     const c = document.createElement('canvas');
     c.width = 40; c.height = 60;
     const ctx = c.getContext('2d')!;
-    ctx.fillStyle = col; ctx.strokeStyle = '#1b0b33'; ctx.lineWidth = 5;
+    // same outline colour as the machine's own confetti
+    ctx.fillStyle = col; ctx.strokeStyle = theme.skin['--m-ink'] ?? theme.machine.reelInk; ctx.lineWidth = 5;
     ctx.beginPath(); ctx.roundRect(4, 4, 32, 52, 4); ctx.fill(); ctx.stroke();
     return [c, softened(c, 3), softened(c, 6)].map((lvl) => Array.from({ length: FRAMES }, () => Texture.from(lvl)));
   });

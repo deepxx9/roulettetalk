@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findPhrase, mattr, powerWordUsed, score, tokenize, type ScoreInput } from './score';
+import { findPhrase, gradeFor, mattr, powerWordUsed, score, tokenize, type ScoreInput } from './score';
 
 const base: ScoreInput = {
   transcript: '', lang: 'en', target: 'en', level: 'learner', difficulty: 'easy', twist: 'straight',
@@ -116,5 +116,21 @@ describe('Mandarin script folding', () => {
     const t = toSimplified('特朗普與土耳其總統通話後發表了聲明，這個傳統很好');
     expect(t).toContain('总统');
     expect(findPhrase('传统', t, [])).toBe(true);
+  });
+});
+
+describe('gradeFor', () => {
+  it('maps base score bands to letters', () => {
+    expect(gradeFor(92)).toBe('S');
+    expect(gradeFor(85)).toBe('S');
+    expect(gradeFor(84.9)).toBe('A');
+    expect(gradeFor(70)).toBe('A');
+    expect(gradeFor(55)).toBe('B');
+    expect(gradeFor(40)).toBe('C');
+    expect(gradeFor(12)).toBe('D');
+  });
+  it('a lost double is always a bust, whatever the base', () => {
+    expect(gradeFor(95, 'lost')).toBe('BUST');
+    expect(gradeFor(95, 'won')).toBe('S');
   });
 });

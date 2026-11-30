@@ -56,9 +56,19 @@ from `.env.example`. Apply `supabase/migrations/0001_init.sql` to your Supabase 
   confetti. `src/machine/controller.ts` choreographs a pull (squash, wobble, reel stops with
   overshoot, last-reel tease and near miss). GSAP writes to a shared `rig` object and the
   render loop reads it, so animation never re-renders React.
-- `src/themes/`: a theme is a whole asset pack: machine proportions and materials, reel symbol
-  painters, chips, cards, backdrop, particles, lettering and a lazily loaded sound map. To add
-  one, copy `chrome-classic/`, change it, and register it in `src/themes/index.ts`.
+- While you speak, the machine listens back: the marquee bulbs become a VU meter, the reel window
+  turns into a scrolling oscilloscope of your voice (`VoiceWave` in `Machine2D.tsx`), prep time
+  breathes the lights, and the last five seconds glow red, tick and tremble.
+- `src/themes/`: a theme is a whole asset pack: reel symbol painters, chips, cards, particles,
+  lettering, a lazily loaded sound map and a `skin` of `--m-*` CSS variables that repaints the
+  2D machine and backdrop. A theme can also ship its own stylesheet for effects variables can't
+  express (glows, blend modes, type). Three ship today: Cherry Pop (`chrome-classic/`), Neon
+  Midnight (`neon-midnight/`) and Arcade 8-Bit (`arcade-8bit/`, which turns the symbols into
+  palette-snapped pixel art at an integer scale). To add one, copy a folder, change it, and register it in `src/themes/index.ts`.
+- `src/machine/intro.ts` and `src/ui/Intro.tsx`: the opening. An arcade title card ("press any
+  key") unlocks audio, then a GSAP cutscene drops the machine in with a squash, sweeps the bulbs
+  on, spells out the marquee letter by letter, whips the reels round and wiggles the lever.
+  Plays once per visit, skips on any tap or key, and is off under reduced motion.
 - `src/fx/`: the jackpot cut, a PixiJS scene where reel symbols, cards and confetti tumble past.
   Depth of field is faked with pre-softened textures, so it stays fast on phones.
 - `src/speech/`: Whisper in a Web Worker via Transformers.js. The model is picked by device
@@ -68,7 +78,16 @@ from `.env.example`. Apply `supabase/migrations/0001_init.sql` to your Supabase 
   the score still matches.
 - `src/state/stats.ts`: local streak, score history and the Focus carried between rounds.
 - `src/scoring/`: `S = 100 (0.25F + 0.20L + 0.25C + 0.15V + 0.15P) · m_tier · m_level`, plus
-  algorithmic tips. Chinese words are counted with `Intl.Segmenter`.
+  algorithmic tips and a letter grade (S to D from the base score, BUST on a lost double).
+  `src/ui/ScoreReveal.tsx` plays the score cutscene: odometer wheels roll up the total, the
+  multipliers cascade in and the grade stamp slams down with shockwaves. Chinese words are counted with `Intl.Segmenter`.
+- `src/achievements/`: 15 trophies with hand-drawn SVG medallions, a daily streak that follows
+  the player's local midnight, unlock toasts that wait for cutscenes to finish, and a Trophies
+  cabinet. The unlock rules are pure functions in `logic.ts` with unit tests.
+- `src/progress/`: the Progress tab in the Trophies panel. Every scored round is kept (the
+  newest 100) and summarised: headline tiles, a base-score trend line with a crosshair tooltip,
+  arrow-key reading and a table view, a meter per skill with its change against the ten rounds
+  before, and a "focus next" tip for the weakest skill. The summary maths in `stats.ts` is tested.
 - `src/content/`: 409 prompts in three languages and a topic lexicon of power words.
 - `supabase/`: schema, row-level security and server-side validation, with tests.
 

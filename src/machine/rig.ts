@@ -15,7 +15,9 @@ export const rig = {
   reelBounce: [0, 0, 0, 0], // per-reel vertical jolt when it lands
   marquee: 1, // brightness multiplier
   marqueeFlash: 0,
-  bulbMode: 'idle' as 'idle' | 'spin' | 'tease' | 'win' | 'jackpot' | 'off',
+  bulbMode: 'idle' as 'idle' | 'spin' | 'tease' | 'win' | 'jackpot' | 'off' | 'sweep' | 'voice' | 'think',
+  voice: 0, // 0..1 smoothed mic level while speaking (bulbMode 'voice')
+  bulbSweep: 0, // 0..1, how far the intro's light-up sweep has run (bulbMode 'sweep')
   bulbSpeed: 1,
   camPush: 0, // 0..1 dolly toward the reels
   shake: 0,

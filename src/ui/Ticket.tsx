@@ -7,7 +7,7 @@ import { fx } from '../machine2d/fx';
 import { useGame } from '../state/game';
 import { useSettings, useReducedMotion, type Lang } from '../state/settings';
 import { LABELS, TIER_MULTIPLIER } from '../game/reels';
-import { LEVEL_MULTIPLIER } from '../scoring/score';
+import { gradeFor, GRADE_CAPTION, LEVEL_MULTIPLIER } from '../scoring/score';
 import { leverInput } from '../machine/leverInput';
 import { sfx } from '../audio/sfx';
 import { CloseMark, MicMark } from './icons';
@@ -129,9 +129,12 @@ function Review() {
   const speakTotal = useSession((s) => s.speakTotal);
   const enc = useSession((s) => s.encore);
   const reduced = useReducedMotion();
+  const grade = gradeFor(r.base, r.doubled);
+  const revealing = useSession((s) => s.revealing);
   const [shown, setShown] = useState(reduced ? r.total : 0);
   useEffect(() => {
-    if (reduced) return;
+    if (reduced) { setShown(r.total); return; }
+    if (revealing) return; // count up once the cutscene steps aside
     const t0 = performance.now();
     let raf = 0;
     let last = -1;
@@ -148,7 +151,7 @@ function Review() {
     // big wins get the machine's confetti cannon too
     const c = r.base >= 60 ? window.setTimeout(() => fx.confetti(r.base >= 75 ? 90 : 50), 1300) : 0;
     return () => { cancelAnimationFrame(raf); clearTimeout(c); };
-  }, [r.total, r.base, reduced]);
+  }, [r.total, r.base, reduced, revealing]);
   const [focus, ...rest] = r.tips;
   const encoreTime = Math.max(15, Math.round((speakTotal * 0.75) / 5) * 5);
   return (
@@ -160,11 +163,12 @@ function Review() {
         </p>
       )}
       <div className="review-head">
+        <span className={`review-grade grade-${grade}`} title={GRADE_CAPTION[grade]}>{grade}</span>
         <span className="review-score-wrap">
           <span className="review-score">{shown}</span>
-          <CoinBurst amount={r.total} />
+          {!revealing && <CoinBurst amount={r.total} />}
         </span>
-        <Stamp base={r.base} delay={reduced ? 0 : 1300} />
+        {!revealing && <Stamp base={r.base} delay={reduced ? 0 : 1300} />}
         <span className="review-sum">
           {Math.round(r.base)} × {r.mTier} tier × {r.mLevel} level{r.doubled === 'won' ? ' × 2' : ''}{enc ? ` · Encore ${enc}` : ''}
         </span>

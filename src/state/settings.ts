@@ -36,6 +36,7 @@ export interface Settings {
   beatGuide: boolean;
   replay: boolean;
   warmup: boolean;
+  introCutscene: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -66,6 +67,7 @@ export const DEFAULT_SETTINGS: Settings = {
   beatGuide: true,
   replay: true,
   warmup: true,
+  introCutscene: true,
 };
 
 interface SettingsStore extends Settings {
